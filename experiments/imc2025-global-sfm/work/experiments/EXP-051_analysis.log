@@ -1,0 +1,212 @@
+====================================================================================================
+EXP-051 SBW vs COLMAP simple-radial systematic diagnostic (ETs) started 2026-12-23T09:04:26+00:00
+====================================================================================================
+prereg sha256=ef6453c5fe854db9b2797f47bca8067d77c15522b53c0e6e610a460b35f84afb script sha256=42bb371b2af5ae740f1a475bf98391175f096e7e57e918a17e4d2e6d73ac75e0
+integrity snapshot before: 381 files (protected + read-only archives)
+GT context loaded: 19 valid cameras, scenes=['ET', 'another_ET'], thresholds=6
+
+[1] Baseline archive verification (EXP-041/048/049/044 CSVs + official metric)...
+  C1_det: sha_ok=True scalar_ok=True per_cam_ok=True score=57.5342 mAA=40.3846 A=21 relRMS=0.8717% absMed=25.166mm rotMed=0.2996deg
+  C1_101: sha_ok=True scalar_ok=True per_cam_ok=True score=57.5342 mAA=40.3846 A=21 relRMS=0.7496% absMed=21.560mm rotMed=0.3220deg
+  C1_202: sha_ok=True scalar_ok=True per_cam_ok=True score=51.4286 mAA=34.6154 A=18 relRMS=0.7917% absMed=27.370mm rotMed=0.3437deg
+  C1_303: sha_ok=True scalar_ok=True per_cam_ok=True score=55.5556 mAA=38.4615 A=20 relRMS=0.8243% absMed=21.322mm rotMed=0.2837deg
+  C1_404: sha_ok=True scalar_ok=True per_cam_ok=True score=47.0588 mAA=30.7692 A=16 relRMS=0.8913% absMed=25.278mm rotMed=0.4117deg
+  C1_505: sha_ok=True scalar_ok=True per_cam_ok=True score=53.5211 mAA=36.5385 A=19 relRMS=0.8111% absMed=24.826mm rotMed=0.4221deg
+  SBW_det: sha_ok=True scalar_ok=True per_cam_ok=True score=57.5342 mAA=40.3846 A=21 relRMS=0.8610% absMed=24.953mm rotMed=0.3282deg
+  SBW_101: sha_ok=True scalar_ok=True per_cam_ok=True score=61.3333 mAA=44.2308 A=23 relRMS=0.7337% absMed=20.745mm rotMed=0.3182deg
+  SBW_202: sha_ok=True scalar_ok=True per_cam_ok=True score=53.5211 mAA=36.5385 A=19 relRMS=0.7660% absMed=26.025mm rotMed=0.3511deg
+  SBW_303: sha_ok=True scalar_ok=True per_cam_ok=True score=55.5556 mAA=38.4615 A=20 relRMS=0.8107% absMed=22.978mm rotMed=0.2645deg
+  SBW_404: sha_ok=True scalar_ok=True per_cam_ok=True score=49.2754 mAA=32.6923 A=17 relRMS=0.8649% absMed=24.518mm rotMed=0.4147deg
+  SBW_505: sha_ok=True scalar_ok=True per_cam_ok=True score=55.5556 mAA=38.4615 A=20 relRMS=0.7935% absMed=24.848mm rotMed=0.4283deg
+  spread replay EXP-048_C1_4run: max diff mm=0.000e+00 pct=5.551e-17 rot=0.000e+00 ok=True
+  spread replay EXP-048_SBW_4run: max diff mm=3.754e-07 pct=4.408e-08 rot=3.755e-08 ok=True
+  spread replay EXP-049_C1_5run: max diff mm=0.000e+00 pct=5.551e-17 rot=0.000e+00 ok=True
+  spread replay EXP-049_SBW_5run: max diff mm=0.000e+00 pct=5.551e-17 rot=0.000e+00 ok=True
+  baseline verification all_passed=True mismatches=[]
+
+[2.1] COLMAP simple-radial fresh attempt 1/3
+  attempt 1 try 1 worker ok wall=17.862s: db_build=0.176s ransac=0.174s mapping=16.785s maps=1 tvg_after_ransac={'tvg_rows_total': 231, 'nonzero_pairs': 143, 'inliers_total': 68023, 'inliers_min': 15, 'inliers_median': 56.0, 'inliers_max': 2681}
+  attempt 1: clustering enabled=True threshold=74 scenes=2 outliers=3 mod=0.4738118826307623
+  attempt 1: primary submission poses=19 (21 registered in maps), score=63.1579% mAA=46.1538% A=24/52 absMed=23.893mm relRMS=0.7524% rotMed=0.1287deg
+  attempt 1: secondary largest-map only (map 0, n=19): score=63.1579% mAA=46.1538% A=24/52
+
+[2.2] COLMAP simple-radial fresh attempt 2/3
+  attempt 2 try 1 worker ok wall=44.077s: db_build=0.180s ransac=0.169s mapping=43.089s maps=1 tvg_after_ransac={'tvg_rows_total': 231, 'nonzero_pairs': 143, 'inliers_total': 68024, 'inliers_min': 15, 'inliers_median': 53.0, 'inliers_max': 2681}
+  attempt 2: clustering enabled=True threshold=74 scenes=2 outliers=3 mod=0.47386392046236864
+  attempt 2: primary submission poses=19 (20 registered in maps), score=55.5556% mAA=38.4615% A=20/52 absMed=23.043mm relRMS=0.9947% rotMed=0.1764deg
+  attempt 2: secondary largest-map only (map 0, n=19): score=55.5556% mAA=38.4615% A=20/52
+
+[2.3] COLMAP simple-radial fresh attempt 3/3
+  attempt 3 try 1 worker ok wall=41.195s: db_build=0.171s ransac=0.174s mapping=40.206s maps=1 tvg_after_ransac={'tvg_rows_total': 231, 'nonzero_pairs': 144, 'inliers_total': 68050, 'inliers_min': 15, 'inliers_median': 52.5, 'inliers_max': 2681}
+  attempt 3: clustering enabled=True threshold=74 scenes=2 outliers=3 mod=0.4736750814788581
+  attempt 3: primary submission poses=18 (21 registered in maps), score=63.1579% mAA=46.1538% A=24/52 absMed=19.244mm relRMS=0.7778% rotMed=0.1473deg
+  attempt 3: secondary largest-map only (map 0, n=18): score=63.1579% mAA=46.1538% A=24/52
+
+COLMAP valid attempts: 3/3; failures/retries=0
+
+[3] Three-way comparison + model/data diagnostics
+
+[Horn] COLMAP attempt1 vs SBW_det:
+    Horn SBW_det->COLMAP_attempt1 [ET] hitsA={'0.002': 3, '0.005': 4, '0.008': 5, '0.01': 5, '0.02': 6, '0.04': 8} hitsB={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 5, '0.04': 8} beyond 12->8 switches=6 crossings=10
+      CROSS ET th=0.008 et_et000.png in_to_out res 4.897->37.898mm pose_only=+31.088mm horn_only=+14.774mm camera GT abs 25.947->22.488mm
+      CROSS ET th=0.008 et_et005.png in_to_out res 7.456->16.909mm pose_only=+4.658mm horn_only=+8.559mm camera GT abs 22.445->28.117mm
+      CROSS ET th=0.01 et_et000.png in_to_out res 4.897->42.298mm pose_only=+31.088mm horn_only=+17.326mm camera GT abs 25.947->22.488mm
+      CROSS ET th=0.01 et_et001.png in_to_out res 6.307->25.525mm pose_only=+1.587mm horn_only=+19.424mm camera GT abs 8.419->12.956mm
+      CROSS ET th=0.01 et_et003.png out_to_in res 40.064->1.695mm pose_only=-17.207mm horn_only=-23.275mm camera GT abs 38.765->23.958mm
+      CROSS ET th=0.02 et_et000.png in_to_out res 4.497->32.729mm pose_only=+31.784mm horn_only=+11.895mm camera GT abs 25.947->22.488mm
+      CROSS ET th=0.02 et_et002.png in_to_out res 15.025->34.476mm pose_only=+19.916mm horn_only=+5.602mm camera GT abs 21.215->35.449mm
+      CROSS ET th=0.02 et_et003.png out_to_in res 43.049->15.996mm pose_only=-17.433mm horn_only=-10.904mm camera GT abs 38.765->23.958mm
+      CROSS ET th=0.04 et_et004.png out_to_in res 106.051->27.431mm pose_only=-33.463mm horn_only=-44.088mm camera GT abs 69.775->36.070mm
+      CROSS ET th=0.04 et_et008.png in_to_out res 37.415->80.685mm pose_only=-6.441mm horn_only=+48.467mm camera GT abs 54.475->48.888mm
+    Horn SBW_det->COLMAP_attempt1 [another_ET] hitsA={'0.002': 1, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8} hitsB={'0.002': 3, '0.005': 5, '0.008': 6, '0.01': 6, '0.02': 7, '0.04': 9} beyond 9->16 switches=6 crossings=11
+      CROSS another_ET th=0.008 another_et_another_et001.png out_to_in res 39.361->7.518mm pose_only=-24.100mm horn_only=-1.418mm camera GT abs 55.699->27.404mm
+      CROSS another_ET th=0.008 another_et_another_et008.png out_to_in res 48.943->6.663mm pose_only=-9.144mm horn_only=-32.173mm camera GT abs 6.513->7.454mm
+      CROSS another_ET th=0.01 another_et_another_et001.png out_to_in res 52.332->9.531mm pose_only=-29.151mm horn_only=-12.834mm camera GT abs 55.699->27.404mm
+      CROSS another_ET th=0.01 another_et_another_et007.png out_to_in res 25.320->7.973mm pose_only=-13.973mm horn_only=-2.674mm camera GT abs 32.160->17.155mm
+      CROSS another_ET th=0.01 another_et_another_et008.png out_to_in res 13.371->6.128mm pose_only=-6.614mm horn_only=-0.168mm camera GT abs 6.513->7.454mm
+      CROSS another_ET th=0.01 another_et_another_et010.png in_to_out res 6.942->25.831mm pose_only=+12.540mm horn_only=+13.365mm camera GT abs 24.149->28.801mm
+      CROSS another_ET th=0.02 another_et_another_et001.png out_to_in res 56.489->12.883mm pose_only=-29.647mm horn_only=-15.057mm camera GT abs 55.699->27.404mm
+      CROSS another_ET th=0.02 another_et_another_et007.png out_to_in res 25.462->3.518mm pose_only=-13.932mm horn_only=-7.966mm camera GT abs 32.160->17.155mm
+      CROSS another_ET th=0.04 another_et_another_et001.png out_to_in res 87.075->20.323mm pose_only=-28.302mm horn_only=-38.012mm camera GT abs 55.699->27.404mm
+      CROSS another_ET th=0.04 another_et_another_et006.png in_to_out res 36.560->87.324mm pose_only=+22.319mm horn_only=+28.546mm camera GT abs 57.014->79.161mm
+      CROSS another_ET th=0.04 another_et_another_et007.png out_to_in res 46.984->9.324mm pose_only=-14.142mm horn_only=-22.677mm camera GT abs 32.160->17.155mm
+[Horn] COLMAP attempt1 vs C1_det:
+    Horn C1_det->COLMAP_attempt1 [ET] hitsA={'0.002': 3, '0.005': 3, '0.008': 5, '0.01': 5, '0.02': 6, '0.04': 8} hitsB={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 5, '0.04': 8} beyond 12->8 switches=6 crossings=10
+      CROSS ET th=0.008 et_et000.png in_to_out res 4.713->37.898mm pose_only=+29.190mm horn_only=+14.082mm camera GT abs 23.350->22.488mm
+      CROSS ET th=0.008 et_et005.png in_to_out res 7.598->16.909mm pose_only=+4.028mm horn_only=+8.469mm camera GT abs 22.891->28.117mm
+      CROSS ET th=0.01 et_et000.png in_to_out res 4.713->42.298mm pose_only=+29.190mm horn_only=+17.573mm camera GT abs 23.350->22.488mm
+      CROSS ET th=0.01 et_et001.png in_to_out res 5.958->25.525mm pose_only=+2.680mm horn_only=+19.894mm camera GT abs 8.502->12.956mm
+      CROSS ET th=0.01 et_et003.png out_to_in res 41.640->1.695mm pose_only=-18.737mm horn_only=-23.149mm camera GT abs 41.161->23.958mm
+      CROSS ET th=0.02 et_et000.png in_to_out res 3.981->32.729mm pose_only=+30.125mm horn_only=+10.907mm camera GT abs 23.350->22.488mm
+      CROSS ET th=0.02 et_et002.png in_to_out res 16.463->34.476mm pose_only=+19.489mm horn_only=+4.253mm camera GT abs 21.283->35.449mm
+      CROSS ET th=0.02 et_et003.png out_to_in res 44.467->15.996mm pose_only=-18.929mm horn_only=-10.554mm camera GT abs 41.161->23.958mm
+      CROSS ET th=0.04 et_et004.png out_to_in res 107.173->27.431mm pose_only=-33.010mm horn_only=-45.546mm camera GT abs 69.412->36.070mm
+      CROSS ET th=0.04 et_et008.png in_to_out res 38.383->80.685mm pose_only=-7.295mm horn_only=+48.088mm camera GT abs 55.097->48.888mm
+    Horn C1_det->COLMAP_attempt1 [another_ET] hitsA={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 7} hitsB={'0.002': 3, '0.005': 5, '0.008': 6, '0.01': 6, '0.02': 7, '0.04': 9} beyond 9->16 switches=6 crossings=9
+      CROSS another_ET th=0.008 another_et_another_et001.png out_to_in res 39.560->7.518mm pose_only=-25.957mm horn_only=-0.623mm camera GT abs 56.782->27.404mm
+      CROSS another_ET th=0.008 another_et_another_et008.png out_to_in res 46.458->6.663mm pose_only=-7.950mm horn_only=-30.737mm camera GT abs 5.249->7.454mm
+      CROSS another_ET th=0.01 another_et_another_et001.png out_to_in res 53.122->9.531mm pose_only=-30.122mm horn_only=-12.614mm camera GT abs 56.782->27.404mm
+      CROSS another_ET th=0.01 another_et_another_et007.png out_to_in res 23.728->7.973mm pose_only=-13.166mm horn_only=-1.826mm camera GT abs 31.115->17.155mm
+      CROSS another_ET th=0.01 another_et_another_et008.png out_to_in res 14.006->6.128mm pose_only=-6.542mm horn_only=-1.768mm camera GT abs 5.249->7.454mm
+      CROSS another_ET th=0.01 another_et_another_et010.png in_to_out res 7.506->25.831mm pose_only=+10.677mm horn_only=+15.507mm camera GT abs 26.693->28.801mm
+      CROSS another_ET th=0.02 another_et_another_et001.png out_to_in res 52.470->12.883mm pose_only=-30.676mm horn_only=-10.017mm camera GT abs 56.782->27.404mm
+      CROSS another_ET th=0.04 another_et_another_et001.png out_to_in res 57.762->20.323mm pose_only=-30.719mm horn_only=-7.671mm camera GT abs 56.782->27.404mm
+      CROSS another_ET th=0.04 another_et_another_et003.png out_to_in res 50.962->23.798mm pose_only=-26.482mm horn_only=-0.181mm camera GT abs 47.547->21.682mm
+
+[Horn] COLMAP attempt2 vs SBW_det:
+    Horn SBW_det->COLMAP_attempt2 [ET] hitsA={'0.002': 3, '0.005': 4, '0.008': 5, '0.01': 5, '0.02': 6, '0.04': 8} hitsB={'0.002': 1, '0.005': 2, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5} beyond 12->3 switches=6 crossings=15
+      CROSS ET th=0.008 et_et000.png in_to_out res 4.897->113.095mm pose_only=+65.566mm horn_only=+65.299mm camera GT abs 25.947->52.262mm
+      CROSS ET th=0.008 et_et001.png in_to_out res 6.307->48.134mm pose_only=+13.937mm horn_only=+37.450mm camera GT abs 8.419->23.877mm
+      CROSS ET th=0.008 et_et004.png out_to_in res 87.735->1.379mm pose_only=-14.057mm horn_only=+63.087mm camera GT abs 69.775->92.194mm
+      CROSS ET th=0.008 et_et005.png in_to_out res 7.456->92.984mm pose_only=+40.196mm horn_only=+43.346mm camera GT abs 22.445->62.061mm
+      CROSS ET th=0.01 et_et000.png in_to_out res 4.897->113.095mm pose_only=+65.566mm horn_only=+65.299mm camera GT abs 25.947->52.262mm
+      CROSS ET th=0.01 et_et001.png in_to_out res 6.307->48.134mm pose_only=+13.937mm horn_only=+37.450mm camera GT abs 8.419->23.877mm
+      CROSS ET th=0.01 et_et004.png out_to_in res 87.735->1.379mm pose_only=-14.057mm horn_only=+63.087mm camera GT abs 69.775->92.194mm
+      CROSS ET th=0.01 et_et005.png in_to_out res 7.456->92.984mm pose_only=+40.196mm horn_only=+43.346mm camera GT abs 22.445->62.061mm
+      CROSS ET th=0.02 et_et001.png in_to_out res 5.380->51.388mm pose_only=+17.230mm horn_only=+42.924mm camera GT abs 8.419->23.877mm
+      CROSS ET th=0.02 et_et002.png in_to_out res 15.025->84.298mm pose_only=+39.989mm horn_only=+38.215mm camera GT abs 21.215->50.714mm
+      CROSS ET th=0.02 et_et005.png in_to_out res 18.162->60.078mm pose_only=+40.664mm horn_only=+6.559mm camera GT abs 22.445->62.061mm
+      CROSS ET th=0.02 et_et008.png out_to_in res 64.573->17.164mm pose_only=-24.444mm horn_only=-15.542mm camera GT abs 54.475->19.114mm
+      CROSS ET th=0.04 et_et000.png in_to_out res 28.765->48.614mm pose_only=+44.534mm horn_only=+6.465mm camera GT abs 25.947->52.262mm
+      CROSS ET th=0.04 et_et003.png in_to_out res 11.175->73.610mm pose_only=+64.518mm horn_only=+47.226mm camera GT abs 38.765->67.759mm
+      CROSS ET th=0.04 et_et005.png in_to_out res 31.385->72.012mm pose_only=+42.680mm horn_only=+3.026mm camera GT abs 22.445->62.061mm
+    Horn SBW_det->COLMAP_attempt2 [another_ET] hitsA={'0.002': 1, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8} hitsB={'0.002': 3, '0.005': 5, '0.008': 6, '0.01': 6, '0.02': 8, '0.04': 9} beyond 9->17 switches=6 crossings=12
+      CROSS another_ET th=0.008 another_et_another_et001.png out_to_in res 39.361->6.295mm pose_only=-25.457mm horn_only=+1.241mm camera GT abs 55.699->23.043mm
+      CROSS another_ET th=0.008 another_et_another_et008.png out_to_in res 48.943->4.681mm pose_only=-9.542mm horn_only=-33.222mm camera GT abs 6.513->8.195mm
+      CROSS another_ET th=0.01 another_et_another_et001.png out_to_in res 52.332->6.810mm pose_only=-33.848mm horn_only=-10.098mm camera GT abs 55.699->23.043mm
+      CROSS another_ET th=0.01 another_et_another_et007.png out_to_in res 25.320->8.316mm pose_only=-13.675mm horn_only=-1.030mm camera GT abs 32.160->17.348mm
+      CROSS another_ET th=0.01 another_et_another_et008.png out_to_in res 13.371->1.063mm pose_only=-6.875mm horn_only=-1.035mm camera GT abs 6.513->8.195mm
+      CROSS another_ET th=0.01 another_et_another_et010.png in_to_out res 6.942->31.888mm pose_only=+14.141mm horn_only=+13.386mm camera GT abs 24.149->29.337mm
+      CROSS another_ET th=0.02 another_et_another_et001.png out_to_in res 56.489->14.306mm pose_only=-34.605mm horn_only=-11.892mm camera GT abs 55.699->23.043mm
+      CROSS another_ET th=0.02 another_et_another_et003.png out_to_in res 49.942->19.581mm pose_only=-30.250mm horn_only=-0.584mm camera GT abs 47.619->19.063mm
+      CROSS another_ET th=0.02 another_et_another_et007.png out_to_in res 25.462->1.742mm pose_only=-13.466mm horn_only=-9.213mm camera GT abs 32.160->17.348mm
+      CROSS another_ET th=0.04 another_et_another_et001.png out_to_in res 87.075->14.761mm pose_only=-33.016mm horn_only=-39.697mm camera GT abs 55.699->23.043mm
+      CROSS another_ET th=0.04 another_et_another_et006.png in_to_out res 36.560->88.288mm pose_only=+22.425mm horn_only=+29.496mm camera GT abs 57.014->79.196mm
+      CROSS another_ET th=0.04 another_et_another_et007.png out_to_in res 46.984->8.970mm pose_only=-13.870mm horn_only=-23.230mm camera GT abs 32.160->17.348mm
+[Horn] COLMAP attempt2 vs C1_det:
+    Horn C1_det->COLMAP_attempt2 [ET] hitsA={'0.002': 3, '0.005': 3, '0.008': 5, '0.01': 5, '0.02': 6, '0.04': 8} hitsB={'0.002': 1, '0.005': 2, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5} beyond 12->3 switches=6 crossings=15
+      CROSS ET th=0.008 et_et000.png in_to_out res 4.713->113.095mm pose_only=+63.718mm horn_only=+66.853mm camera GT abs 23.350->52.262mm
+      CROSS ET th=0.008 et_et001.png in_to_out res 5.958->48.134mm pose_only=+13.623mm horn_only=+37.902mm camera GT abs 8.502->23.877mm
+      CROSS ET th=0.008 et_et004.png out_to_in res 84.879->1.379mm pose_only=-8.893mm horn_only=+65.567mm camera GT abs 69.412->92.194mm
+      CROSS ET th=0.008 et_et005.png in_to_out res 7.598->92.984mm pose_only=+39.404mm horn_only=+43.918mm camera GT abs 22.891->62.061mm
+      CROSS ET th=0.01 et_et000.png in_to_out res 4.713->113.095mm pose_only=+63.718mm horn_only=+66.853mm camera GT abs 23.350->52.262mm
+      CROSS ET th=0.01 et_et001.png in_to_out res 5.958->48.134mm pose_only=+13.623mm horn_only=+37.902mm camera GT abs 8.502->23.877mm
+      CROSS ET th=0.01 et_et004.png out_to_in res 84.879->1.379mm pose_only=-8.893mm horn_only=+65.567mm camera GT abs 69.412->92.194mm
+      CROSS ET th=0.01 et_et005.png in_to_out res 7.598->92.984mm pose_only=+39.404mm horn_only=+43.918mm camera GT abs 22.891->62.061mm
+      CROSS ET th=0.02 et_et001.png in_to_out res 4.763->51.388mm pose_only=+17.137mm horn_only=+43.521mm camera GT abs 8.502->23.877mm
+      CROSS ET th=0.02 et_et002.png in_to_out res 16.463->84.298mm pose_only=+38.833mm horn_only=+37.066mm camera GT abs 21.283->50.714mm
+      CROSS ET th=0.02 et_et005.png in_to_out res 18.139->60.078mm pose_only=+39.853mm horn_only=+6.851mm camera GT abs 22.891->62.061mm
+      CROSS ET th=0.02 et_et008.png out_to_in res 65.761->17.164mm pose_only=-25.991mm horn_only=-16.231mm camera GT abs 55.097->19.114mm
+      CROSS ET th=0.04 et_et000.png in_to_out res 29.257->48.614mm pose_only=+45.810mm horn_only=+3.006mm camera GT abs 23.350->52.262mm
+      CROSS ET th=0.04 et_et003.png in_to_out res 12.040->73.610mm pose_only=+65.389mm horn_only=+48.599mm camera GT abs 41.161->67.759mm
+      CROSS ET th=0.04 et_et005.png in_to_out res 32.150->72.012mm pose_only=+42.035mm horn_only=+2.667mm camera GT abs 22.891->62.061mm
+    Horn C1_det->COLMAP_attempt2 [another_ET] hitsA={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 7} hitsB={'0.002': 3, '0.005': 5, '0.008': 6, '0.01': 6, '0.02': 8, '0.04': 9} beyond 9->17 switches=6 crossings=10
+      CROSS another_ET th=0.008 another_et_another_et001.png out_to_in res 39.560->6.295mm pose_only=-27.339mm horn_only=+2.076mm camera GT abs 56.782->23.043mm
+      CROSS another_ET th=0.008 another_et_another_et008.png out_to_in res 46.458->4.681mm pose_only=-8.304mm horn_only=-31.707mm camera GT abs 5.249->8.195mm
+      CROSS another_ET th=0.01 another_et_another_et001.png out_to_in res 53.122->6.810mm pose_only=-34.765mm horn_only=-9.884mm camera GT abs 56.782->23.043mm
+      CROSS another_ET th=0.01 another_et_another_et007.png out_to_in res 23.728->8.316mm pose_only=-12.898mm horn_only=-0.074mm camera GT abs 31.115->17.348mm
+      CROSS another_ET th=0.01 another_et_another_et008.png out_to_in res 14.006->1.063mm pose_only=-6.925mm horn_only=-2.528mm camera GT abs 5.249->8.195mm
+      CROSS another_ET th=0.01 another_et_another_et010.png in_to_out res 7.506->31.888mm pose_only=+12.375mm horn_only=+15.434mm camera GT abs 26.693->29.337mm
+      CROSS another_ET th=0.02 another_et_another_et001.png out_to_in res 52.470->14.306mm pose_only=-35.508mm horn_only=-6.822mm camera GT abs 56.782->23.043mm
+      CROSS another_ET th=0.02 another_et_another_et003.png out_to_in res 50.563->19.581mm pose_only=-29.515mm horn_only=-1.219mm camera GT abs 47.547->19.063mm
+      CROSS another_ET th=0.04 another_et_another_et001.png out_to_in res 57.762->14.761mm pose_only=-35.658mm horn_only=-9.358mm camera GT abs 56.782->23.043mm
+      CROSS another_ET th=0.04 another_et_another_et003.png out_to_in res 50.962->21.767mm pose_only=-29.024mm horn_only=+0.732mm camera GT abs 47.547->19.063mm
+
+[Horn] COLMAP attempt3 vs SBW_det:
+    Horn SBW_det->COLMAP_attempt3 [ET] hitsA={'0.002': 3, '0.005': 4, '0.008': 5, '0.01': 5, '0.02': 6, '0.04': 7} hitsB={'0.002': 2, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 7} beyond 11->8 switches=6 crossings=13
+      CROSS ET th=0.008 et_et002.png out_to_in res 19.523->6.540mm pose_only=-0.806mm horn_only=+12.282mm camera GT abs 21.215->22.061mm
+      CROSS ET th=0.008 et_et004.png out_to_in res 87.735->7.250mm pose_only=-44.474mm horn_only=-38.465mm camera GT abs 69.775->10.237mm
+      CROSS ET th=0.008 et_et005.png in_to_out res 7.456->53.376mm pose_only=+46.003mm horn_only=+45.568mm camera GT abs 22.445->48.159mm
+      CROSS ET th=0.008 et_et006.png in_to_out res 7.719->42.394mm pose_only=+7.865mm horn_only=+35.472mm camera GT abs 17.791->6.432mm
+      CROSS ET th=0.008 et_et007.png in_to_out res 2.316->79.175mm pose_only=+47.004mm horn_only=+49.207mm camera GT abs 24.953->47.493mm
+      CROSS ET th=0.01 et_et004.png out_to_in res 87.735->3.965mm pose_only=-44.474mm horn_only=-35.633mm camera GT abs 69.775->10.237mm
+      CROSS ET th=0.01 et_et005.png in_to_out res 7.456->50.660mm pose_only=+46.003mm horn_only=+18.517mm camera GT abs 22.445->48.159mm
+      CROSS ET th=0.01 et_et007.png in_to_out res 2.316->47.369mm pose_only=+47.004mm horn_only=+11.986mm camera GT abs 24.953->47.493mm
+      CROSS ET th=0.02 et_et004.png out_to_in res 87.735->3.965mm pose_only=-44.474mm horn_only=-35.633mm camera GT abs 69.775->10.237mm
+      CROSS ET th=0.02 et_et005.png in_to_out res 7.456->50.660mm pose_only=+46.003mm horn_only=+18.517mm camera GT abs 22.445->48.159mm
+      CROSS ET th=0.02 et_et007.png in_to_out res 2.316->47.369mm pose_only=+47.004mm horn_only=+11.986mm camera GT abs 24.953->47.493mm
+      CROSS ET th=0.04 et_et004.png out_to_in res 79.328->15.953mm pose_only=-45.362mm horn_only=-17.261mm camera GT abs 69.775->10.237mm
+      CROSS ET th=0.04 et_et005.png in_to_out res 9.315->67.856mm pose_only=+41.675mm horn_only=+20.238mm camera GT abs 22.445->48.159mm
+    Horn SBW_det->COLMAP_attempt3 [another_ET] hitsA={'0.002': 1, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8} hitsB={'0.002': 3, '0.005': 4, '0.008': 6, '0.01': 6, '0.02': 7, '0.04': 9} beyond 9->16 switches=6 crossings=11
+      CROSS another_ET th=0.008 another_et_another_et001.png out_to_in res 39.361->7.900mm pose_only=-23.660mm horn_only=-1.346mm camera GT abs 55.699->27.843mm
+      CROSS another_ET th=0.008 another_et_another_et008.png out_to_in res 48.943->7.176mm pose_only=-7.792mm horn_only=-32.807mm camera GT abs 6.513->6.840mm
+      CROSS another_ET th=0.01 another_et_another_et001.png out_to_in res 52.332->9.882mm pose_only=-28.729mm horn_only=-12.883mm camera GT abs 55.699->27.843mm
+      CROSS another_ET th=0.01 another_et_another_et007.png out_to_in res 25.320->8.219mm pose_only=-13.641mm horn_only=-2.732mm camera GT abs 32.160->17.293mm
+      CROSS another_ET th=0.01 another_et_another_et008.png out_to_in res 13.371->7.218mm pose_only=-5.679mm horn_only=-0.060mm camera GT abs 6.513->6.840mm
+      CROSS another_ET th=0.01 another_et_another_et010.png in_to_out res 6.942->27.838mm pose_only=+14.665mm horn_only=+13.312mm camera GT abs 24.149->30.942mm
+      CROSS another_ET th=0.02 another_et_another_et001.png out_to_in res 56.489->13.049mm pose_only=-29.244mm horn_only=-15.086mm camera GT abs 55.699->27.843mm
+      CROSS another_ET th=0.02 another_et_another_et007.png out_to_in res 25.462->3.920mm pose_only=-13.593mm horn_only=-7.487mm camera GT abs 32.160->17.293mm
+      CROSS another_ET th=0.04 another_et_another_et001.png out_to_in res 87.075->20.587mm pose_only=-27.880mm horn_only=-38.142mm camera GT abs 55.699->27.843mm
+      CROSS another_ET th=0.04 another_et_another_et006.png in_to_out res 36.560->88.354mm pose_only=+23.228mm horn_only=+28.622mm camera GT abs 57.014->80.129mm
+      CROSS another_ET th=0.04 another_et_another_et007.png out_to_in res 46.984->9.454mm pose_only=-14.011mm horn_only=-22.720mm camera GT abs 32.160->17.293mm
+[Horn] COLMAP attempt3 vs C1_det:
+    Horn C1_det->COLMAP_attempt3 [ET] hitsA={'0.002': 3, '0.005': 3, '0.008': 5, '0.01': 5, '0.02': 6, '0.04': 7} hitsB={'0.002': 2, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 7} beyond 11->8 switches=6 crossings=13
+      CROSS ET th=0.008 et_et002.png out_to_in res 20.867->6.540mm pose_only=-2.638mm horn_only=+11.049mm camera GT abs 21.283->22.061mm
+      CROSS ET th=0.008 et_et004.png out_to_in res 84.879->7.250mm pose_only=-44.232mm horn_only=-35.936mm camera GT abs 69.412->10.237mm
+      CROSS ET th=0.008 et_et005.png in_to_out res 7.598->53.376mm pose_only=+45.544mm horn_only=+45.002mm camera GT abs 22.891->48.159mm
+      CROSS ET th=0.008 et_et006.png in_to_out res 7.369->42.394mm pose_only=+8.067mm horn_only=+35.870mm camera GT abs 17.999->6.432mm
+      CROSS ET th=0.008 et_et007.png in_to_out res 2.377->79.175mm pose_only=+46.881mm horn_only=+49.521mm camera GT abs 25.166->47.493mm
+      CROSS ET th=0.01 et_et004.png out_to_in res 84.879->3.965mm pose_only=-44.232mm horn_only=-33.111mm camera GT abs 69.412->10.237mm
+      CROSS ET th=0.01 et_et005.png in_to_out res 7.598->50.660mm pose_only=+45.544mm horn_only=+18.094mm camera GT abs 22.891->48.159mm
+      CROSS ET th=0.01 et_et007.png in_to_out res 2.377->47.369mm pose_only=+46.881mm horn_only=+12.169mm camera GT abs 25.166->47.493mm
+      CROSS ET th=0.02 et_et004.png out_to_in res 92.989->3.965mm pose_only=-47.692mm horn_only=-41.221mm camera GT abs 69.412->10.237mm
+      CROSS ET th=0.02 et_et005.png in_to_out res 6.495->50.660mm pose_only=+46.357mm horn_only=+19.197mm camera GT abs 22.891->48.159mm
+      CROSS ET th=0.02 et_et007.png in_to_out res 6.085->47.369mm pose_only=+41.741mm horn_only=+8.462mm camera GT abs 25.166->47.493mm
+      CROSS ET th=0.04 et_et004.png out_to_in res 79.205->15.953mm pose_only=-45.496mm horn_only=-17.528mm camera GT abs 69.412->10.237mm
+      CROSS ET th=0.04 et_et005.png in_to_out res 6.367->67.856mm pose_only=+43.944mm horn_only=+23.174mm camera GT abs 22.891->48.159mm
+    Horn C1_det->COLMAP_attempt3 [another_ET] hitsA={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 7} hitsB={'0.002': 3, '0.005': 4, '0.008': 6, '0.01': 6, '0.02': 7, '0.04': 9} beyond 9->16 switches=6 crossings=9
+      CROSS another_ET th=0.008 another_et_another_et001.png out_to_in res 39.560->7.900mm pose_only=-25.507mm horn_only=-0.556mm camera GT abs 56.782->27.843mm
+      CROSS another_ET th=0.008 another_et_another_et008.png out_to_in res 46.458->7.176mm pose_only=-6.605mm horn_only=-31.368mm camera GT abs 5.249->6.840mm
+      CROSS another_ET th=0.01 another_et_another_et001.png out_to_in res 53.122->9.882mm pose_only=-29.695mm horn_only=-12.662mm camera GT abs 56.782->27.843mm
+      CROSS another_ET th=0.01 another_et_another_et007.png out_to_in res 23.728->8.219mm pose_only=-12.829mm horn_only=-1.881mm camera GT abs 31.115->17.293mm
+      CROSS another_ET th=0.01 another_et_another_et008.png out_to_in res 14.006->7.218mm pose_only=-5.499mm horn_only=-1.658mm camera GT abs 5.249->6.840mm
+      CROSS another_ET th=0.01 another_et_another_et010.png in_to_out res 7.506->27.838mm pose_only=+12.750mm horn_only=+15.446mm camera GT abs 26.693->30.942mm
+      CROSS another_ET th=0.02 another_et_another_et001.png out_to_in res 52.470->13.049mm pose_only=-30.345mm horn_only=-10.049mm camera GT abs 56.782->27.843mm
+      CROSS another_ET th=0.04 another_et_another_et001.png out_to_in res 57.762->20.587mm pose_only=-30.370mm horn_only=-7.800mm camera GT abs 56.782->27.843mm
+      CROSS another_ET th=0.04 another_et_another_et003.png out_to_in res 50.962->23.163mm pose_only=-27.173mm horn_only=-0.086mm camera GT abs 47.547->21.076mm
+
+====================================================================================================
+VERDICT: diagnostic_complete  criteria={'baseline_verification_passed': True, 'colmap_valid_attempts': 3, 'colmap_at_least_2_valid_attempts': True, 'colmap_all_3_preregistered_valid': True, 'three_way_comparison_complete': True, 'model_data_comparison_complete': True, 'tmp_cleaned': True, 'integrity_unchanged': True, 'all_colmap_attempts_and_branches_recorded': True}
+total wall=106.32s  tmp_removed=True (23 files, 14335593 bytes)
+integrity all_unchanged=True ets_unchanged=True prereg_unchanged=True script_unchanged=True
+====================================================================================================

@@ -1,0 +1,69 @@
+======================================================================================================================
+EXP-059: BA local uncertainty / Schur complement + rotation-center decoupled fusion probe (ETs)
+started UTC: 2026-12-29T05:59:28Z | prereg sha256=3ae091f28219e5078f67404b120d5c84629fe235632aeae6d8e42cacd912892c
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 scipy=1.15.3 cv2=4.13.0
+threads: OMP=4 MKL=4 OPENBLAS=4 cv2=4 | refs: EXP-056=5c99df85556b.. EXP-058=be76977e09c3.. EXP-057=7d5a581c7e09.. EXP-048=bd6ea1a8a610.. EXP-047=058a9d6211dd.. EXP-046=a251ffc85b19.. EXP-045=c584d2b3539c.. EXP-044=ac4a97097b31.. EXP-041=09e76ccea436.. EXP-040=633e79dae0c7.. EXP-039=1ddc790c69cb.. EXP-038=ccb0d2523e0f.. EXP-037=49ac52dece08.. EXP-033=732782ab7603.. EXP-034=e735629c42b4.. EXP-035=e7baa8af82af..
+======================================================================================================================
+
+[0] Static sanity (EXP-033/037/036 reused read-only) + rotation alignment unit test
+  orientation=True pycolmap RADIAL max_diff=5.68e-14px synthetic=True pinhole_equiv=True rot_align_ut=True (9.01e-15deg) -> static_ok=True
+
+[1] Baseline data load + primary RA/TA/pools + archived references + fresh SBW_det reproduction
+  load: images=22 kps=89943 raw_matches=68914 nodes comp0=10 comp1=9 | flow_repro=True RA_med=1.4810deg keep_edges=57
+  archived CSV sha: SBW_det=81271fd4a5b0bb8f.. (expected 81271fd4a5b0bb8f..) RadialK_det=41b79b092e9867d4.. (expected 41b79b092e9867d4..)
+  fresh SBW prepare S1-S3=14.42s | S4 branch=36.36s (per comp {'comp0': 3.846744000002218, 'comp1': 32.51429609999832})
+  frozen w_sbw recompute check: max|dalpha|=0.00e+00 max|dW|=0.00e+00
+  fresh SBW_det: S4 nfev={'comp0': 150, 'comp1': 1475} status={'comp0': 2, 'comp1': 2} cost={'comp0': 6471.6538, 'comp1': 6480.397} | sha_match=True metric=57.5342/40.3846/A21 relRMS=0.8610% rotMed=0.3282deg | pc_cross_max={'abs': 0.0, 'rel': 0.0, 'rot': 0.0} -> sbw_repro_ok=True
+    SBW_det fresh: absMed=24.953mm absRMS=35.674mm relMed=0.5887% low6=34.089mm all19=30.510mm
+
+[2] Part A: IRLS/GN Hessian + Schur complement + per-camera uncertainty / coupling / modes at SBW_det x*
+  [comp0] m=10097 P=2000 n_params=6073 (cam 73) dof=14121 | FD=4.44e-09 cost=6471.6538 (rel diff 0.0e+00) grad_inf=1.368e+02 H_asym_rel=1.2e-16 | point blocks direct/reg/sing=2000/0/0 cond min/med/max=2.31/22.4/4.35e+03
+    Schur: recon_rel_frob=1.42e-15 S_asym_pre=2.32e-16 lambda_min=3.3678e+03 lambda_max=6.4349e+08 PD=True cond_raw=1.911e+05 | S_norm lambda_min=1.0907e-04 lambda_max=4.7258e+00 cond_norm=4.333e+04 | sigma2_hat=0.8331 sigma=0.9127 | w_rob[0.2630,1.0000]
+    weakest mode: lambda=1.0907e-04 type_frac={'center': 0.708, 'rot': 0.13, 'intr_s': 0.161, 'intr_q': 0.0} top_cam=[('another_et_another_et009', 0.212), ('another_et_another_et008', 0.179), ('another_et_another_et010', 0.155), ('another_et_another_et007', 0.134)]
+    strongest mode: lambda=4.7258e+00 type_frac={'center': 0.462, 'rot': 0.298, 'intr_s': 0.139, 'intr_q': 0.101} top_cam=[('another_et_another_et009', 0.545), ('another_et_another_et010', 0.386), ('another_et_another_et008', 0.059), ('another_et_another_et007', 0.005)]
+    block cond (S_norm): center=1.955e+02 rot=4.601e+01 intr_sqc=4.749e+01
+    global coupling center_rotation: frob_rms=0.2532 max|corr|=0.8285 max_canon=5.8486 MI_proxy=54.9382 (dims 26x27)
+    global coupling center_intrinsics: frob_rms=0.2508 max|corr|=0.7829 max_canon=5.3085 MI_proxy=27.6080 (dims 26x20)
+    global coupling rotation_intrinsics: frob_rms=0.3266 max|corr|=0.8968 max_canon=7.5305 MI_proxy=14.0100 (dims 27x20)
+  [comp1] m=8691 P=2000 n_params=6065 (cam 65) dof=11317 | FD=4.20e-09 cost=6480.3970 (rel diff 0.0e+00) grad_inf=1.024e+02 H_asym_rel=1.0e-16 | point blocks direct/reg/sing=2000/0/0 cond min/med/max=2.86/32.3/255
+    Schur: recon_rel_frob=1.12e-15 S_asym_pre=1.29e-16 lambda_min=8.3951e+03 lambda_max=7.3834e+08 PD=True cond_raw=8.795e+04 | S_norm lambda_min=2.1995e-04 lambda_max=5.2529e+00 cond_norm=2.388e+04 | sigma2_hat=0.9874 sigma=0.9937 | w_rob[0.2870,1.0000]
+    weakest mode: lambda=2.1995e-04 type_frac={'center': 0.09, 'rot': 0.35, 'intr_s': 0.56, 'intr_q': 0.0} top_cam=[('et_et007', 0.195), ('et_et008', 0.15), ('et_et006', 0.138), ('et_et005', 0.127)]
+    strongest mode: lambda=5.2529e+00 type_frac={'center': 0.312, 'rot': 0.264, 'intr_s': 0.231, 'intr_q': 0.193} top_cam=[('et_et003', 0.737), ('et_et000', 0.236), ('et_et004', 0.017), ('et_et002', 0.009)]
+    block cond (S_norm): center=8.222e+01 rot=5.005e+02 intr_sqc=1.170e+02
+    global coupling center_rotation: frob_rms=0.2263 max|corr|=0.9526 max_canon=3.8131 MI_proxy=56.3799 (dims 23x24)
+    global coupling center_intrinsics: frob_rms=0.1657 max|corr|=0.5420 max_canon=2.9619 MI_proxy=27.9041 (dims 23x18)
+    global coupling rotation_intrinsics: frob_rms=0.2533 max|corr|=0.6523 max_canon=4.8877 MI_proxy=27.8865 (dims 24x18)
+
+[3] Part A: predicted uncertainty vs 5-seed spread / GT errors / obs support / seed f,k spread
+  pooled19 Spearman: predC vs spreadC=0.263, vs GTabs=0.332, vs obs=-0.511 | predR vs spreadR=-0.272, vs GTrot=0.139, vs obs=-0.370 | std_f vs seedF=0.625, std_k vs seedK=0.384
+  flags: HA1=True HA2=True HA3=False HA4=True HA5=True HA_intr=True
+
+[4] Part B: RadialK rotation recovery + GT-free Kabsch world alignment + RotTransfer preBA
+  comp0 align: det(Q)=1.000000 ortho_err=4.4e-16 | aligned-vs-SBW geodesic med/max=0.1001/0.4857deg | rel-rot (RiRjT) preservation max=9.99e-16 | rel-rot vs SBW max=0.5885deg
+  comp1 align: det(Q)=1.000000 ortho_err=8.9e-16 | aligned-vs-SBW geodesic med/max=0.3138/0.7499deg | rel-rot (RiRjT) preservation max=8.88e-16 | rel-rot vs SBW max=1.3800deg
+  RotTransfer preBA: score=57.5342% mAA=40.3846% A=21 | absMed=24.953mm relRMS=0.8610% rotMed=0.1559deg | low6=34.089mm | csv_verify=True
+    comp0 preBA: wObsRMS=1.7794px unwObsRMS=2.1995px median=1.1162px max=66.60px | minDepth=0.6599 nonposDepth=0 | cost=13335.378 | FD=4.32e-09 | k[-0.01738,+0.01807] f/f0[0.99583,1.00551]
+    comp1 preBA: wObsRMS=5.3807px unwObsRMS=5.6692px median=3.9620px max=67.49px | minDepth=1.0062 nonposDepth=0 | cost=90788.900 | FD=4.03e-09 | k[-0.13127,-0.10633] f/f0[0.94777,0.96638]
+
+[5] B1 fixed-rotation weighted S4 (R=R_aligned fixed; free centers+points+f/k; frozen SBW weights; cap 4800)
+  B1 comp0: nfev=581/4800 status=2 success=True cost 13335.378->6481.468 (8.90s) | FD=4.74e-09 | wObsRMS 1.7794->1.2270px unwObsRMS 2.1995->1.8960px | minDepth=0.6567 | rot_fixed_max=7.91e-15deg | gauge(rootC=0.0e+00,gauge=0.0e+00,rootR=5.10e-15) | k[-0.01892,+0.01785] f/f0[0.99631,1.01083]
+  B1 comp1: nfev=163/4800 status=4 success=True cost 90788.900->6575.965 (2.73s) | FD=5.32e-09 | wObsRMS 5.3807->1.3861px unwObsRMS 5.6692->2.6498px | minDepth=1.0099 | rot_fixed_max=2.55e-14deg | gauge(rootC=0.0e+00,gauge=0.0e+00,rootR=2.55e-14) | k[-0.13450,-0.11382] f/f0[0.92477,0.94479]
+  B1 eval: score=51.4286% mAA=34.6154% cluster=100.0% A=18/52 | absMed=27.253mm absRMS=36.820mm relMed=0.6756% relRMS=0.8853% rotMed=0.1559deg (radial 0.1559, diff 4.68e-12) | low6=23.170mm all19=32.273mm | gate=False reasons=['comp1:status==2'] | verdict=negative | csv_verify=True
+
+[6] B2 joint refinement from B1 final state (release all non-root rotations; same frozen SBW weights/loss/solver/cap 4800)
+  B2 comp0: nfev=323/4800 status=2 success=True cost 6481.468->6469.222 (8.13s) | FD=4.67e-09 | wObsRMS 1.2270->1.2256px unwObsRMS 1.8960->1.8964px | minDepth=0.6559 | rot_vs_B1 med/max=0.0191/0.4274deg rot_vs_SBW med/max=0.0978/0.1100deg | gauge(rootC=0.0e+00,gauge=0.0e+00,rootR=4.95e-15) | k[-0.00833,+0.01806] f/f0[0.99593,1.01229]
+  B2 comp1: nfev=110/4800 status=2 success=True cost 6575.965->6465.560 (2.45s) | FD=3.89e-09 | wObsRMS 1.3861->1.3754px unwObsRMS 2.6498->2.6428px | minDepth=1.0132 | rot_vs_B1 med/max=0.0796/0.1984deg rot_vs_SBW med/max=0.2823/0.6502deg | gauge(rootC=0.0e+00,gauge=0.0e+00,rootR=3.54e-15) | k[-0.14119,-0.11016] f/f0[0.92360,0.94693]
+  B2 eval: score=51.4286% mAA=34.6154% cluster=100.0% A=18/52 | absMed=29.014mm absRMS=34.882mm relMed=0.6583% relRMS=0.8440% rotMed=0.1682deg | low6=26.436mm all19=30.474mm | gate=True reasons=[] | verdict=negative | csv_verify=True
+
+[7] Per-camera tables, comparisons vs SBW/RadialK/Direct/COLMAP, Horn diagnostics
+  Part A diagnostic_complete=True | tables rows: per_cam=19 coupling=63 modes=4 corr=66
+  Part B gates: B1=False B2=True | B1 verdict=negative B2 verdict=negative -> algorithm_probe_verdict=negative
+
+[8] Resources / cleanup / integrity
+  total wall=76.60s; timings: static_sanity_s=0.181s, sbw_prepare_s3_s=14.417s, sbw_s4_branch_s=36.361s, sbw_eval_s=0.121s, part_a_hessian_schur_s=0.263s, part_a_correlations_s=0.016s, part_b_alignment_preba_s=0.196s, B1_fixedR_s=11.764s, B1_solve_s=11.627s, B2_jointR_s=10.719s, B2_solve_s=10.578s, analysis_tables_s=0.000s, write_outputs_criteria_s=0.004s, cleanup_s=0.000s
+  resources: {"wall_s": 76.59816629999841, "n_samples": 700, "proc_cpu_percent_mean": 100.12957142857141, "proc_cpu_percent_max": 129.0, "sys_cpu_percent_mean": 10.325, "sys_cpu_percent_max": 36.7, "rss_max_mb": 198.12890625, "rss_mean_mb": 180.8033872767857, "peak_wset_max_mb": 198.625, "cpu_user_s": 64.9375, "cpu_system_s": 11.890625}
+  cleanup: removed 2 files, 5559 bytes, tmp_root_removed=True
+  integrity: files before=462 after=462 all_unchanged=True added=[] removed=[] changed=[]
+  prereg unchanged=True script unchanged=True ok=True
+
+[9] Done. Results JSON: work/experiments/EXP-059_results.json

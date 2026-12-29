@@ -1,0 +1,158 @@
+{
+ "experiment_id": "EXP-041",
+ "title": "EXP-040 V2 coverage-aware soft-reweighting radial BA: convergence-stability diagnosis, same-objective convergence strategy, coverage verification and multi-seed replication (ETs)",
+ "date_utc": "2026-12-22T14:15:46Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "OPENBLAS_NUM_THREADS": 4,
+  "NUMEXPR_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for evaluation, metric scoring and eval-only diagnostics. GT never participates in track selection, residual weights/guards, BA variables/residuals/loss/weights/bounds/initialization/stopping, convergence diagnosis, scene labels or submission generation. Weights/guards use only S3 residuals; stopping uses scipy ftol/xtol/gtol only.",
+ "development_note": "Design based on stored EXP-040 results plus two transparent GT-free development probes using a temporary script (deleted before delivery; no GT/metric used): (a) comp1 deterministic S3 -> weighted S4 exact V2 objective cap 4500 converged at nfev 2437 (status=2 ftol, cost 6259.7159), so 2400 was only 37 evals short; continued-weight probes alpha=[0.25,0.5,1.0] and [0.5,1.0] saved ~590/463 final-stage evals but spent 300+300 / 400 intermediate evals (total 2445/2374 nfev; no total saving), motivating C1 cap4800 and the simplest 2-stage C2 [0.5(cap400) -> 1.0(cap2400)]; (b) seed202/303 comp1 exact V2 weights converged at 2412/2184 nfev (<4800). No threshold/weight grid, no GT-guided choice; caps fixed before the clean run.",
+ "hypotheses": {
+  "H0_v2_reproduction": "Deterministic EXP-040 V2 (S1/S2/S3 60/150/1500 unweighted + weights frozen at S3 + weighted S4 cap2400) reproduces stored EXP-040 V2 exactly: comp0/comp1 S4 nfev 82/2400, status 2/0, cost 6265.536/6259.813, weights loss 0.265%/0.639% (>8px obs 44/98, w<0.5 28/54, w<0.1 13/31, guard 0, track floor 1/5), metric 57.5342%/40.3846%/100% (A=21/52), centers absMed 0.025174 m/relRMS 0.8718%, submission sha equal.",
+  "H1_bottleneck_diagnosis": "V2 comp1 weighted S4 cap 2400 is a flat-valley slow-tail convergence issue, not divergence/local-min: cost keeps decreasing, last-step relative cost reduction is still above ftol=1e-7, so only a small fraction of extra iterations is needed for ftol termination; xtol/gtol are not binding. Weighting only 1.128% of obs modestly worsens effective-weight spread/Gauss-Newton conditioning but the base BA already has a huge scaled condition number and a long flat valley (unweighted S3 needed 474 evals). No GT used for diagnosis/stopping.",
+  "H2_C1_same_objective_budget": "Exact V2 objective and weights with S4 cap raised 2400->4800 (single stage, same loss/bounds/x_scale='jac'/tolerances) yields final strict convergence status=2, nfev<4800 on both components and metric/center not worse than V2 (expected comp1 nfev ~2.44k). No tolerance relaxation.",
+  "H3_C2_weight_continuation": "Secondary: continuation w^0.5 (cap400) then exact V2 w (cap2400) from S3 converges final stage status=2 with fewer final-stage evals (~1.97k) but similar or greater total weighted nfev (~2.37k) and time than C1; final stage minimizes the exact V2 objective. Intermediate stages are warm-start only.",
+  "H4_coverage": "All runs retain 2000/2000 tracks and all observations; zero zero-observation images; per-image retained weight fraction >=0.80; per-track >=2 obs with weight>=0.5; pair coverage full or nearly full; guard never needs to bind; coverage is identical in nature across C1/C2/seeds (no GT-derived weighting).",
+  "H5_multi_seed": "C1 on seeds 101/202/303 (EXP-038 random_uniform_multiview_2000 rule) full flow yields 3/3 final strict convergence status=2 non-cap and coverage/clusterness 100%; mean score/mAA and relRMS compared against EXP-038 same-seed baseline (54.8031/37.8205/0.7969%) with no post-hoc tuning."
+ },
+ "fixed_design": {
+  "reuse": "EXP-033..040 read-only in-memory modules; ETs featureout keypoints/matches; pinhole jointR per selection; EXP-037 sqc radial config; EXP-040 V2 weight rule.",
+  "primary_radial_config": {
+   "name": "staged_fk_scaled_centered",
+   "short": "primary_fk_sqc",
+   "label": "PRIMARY: staged per-image f+k in centered linear radial basis (sqc), soft_l1, no reg, warm start pinhole jointR",
+   "role": "primary",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  "ba_optimizer": {
+   "method": "trf",
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "x_scale": "jac",
+   "xtol": 1e-07,
+   "ftol": 1e-07,
+   "gtol": 1e-07,
+   "bounds": "same as EXP-037 sqc (s' in [0.55,1.45], |q|<=0.4, f/f0 in [0.5,1.5], |k|<=1)"
+  },
+  "stages_common": {
+   "S1": [
+    "intr",
+    60
+   ],
+   "S2": [
+    "pose",
+    150
+   ],
+   "S3": [
+    "all",
+    1500,
+    "after_action=reweight_cov"
+   ]
+  },
+  "soft_reweight_rule": {
+   "identical_to_EXP_040_V2": true,
+   "thr_px": 8.0,
+   "scale_px": 4.0,
+   "w_floor": 0.02,
+   "per_image_retained_weight_frac_min": 0.8,
+   "per_track_min_active": 2,
+   "per_track_min_weight": 0.5,
+   "formula": "w=1 if r<=8px else 1/(1+((r-8)/4)^2), floor 0.02 at S3 residuals; if per-image sum(w)/n_img<0.8 raise toward 1; per track raise lowest-residual weights to >=0.5 until >=2 active; frozen at S3; residual rows scaled by sqrt(w), loss soft_l1 f_scale=4; no obs/track deletion."
+  },
+  "variants": {
+   "V2_repro": {
+    "S4_cap": 2400,
+    "weight_alpha": 1.0,
+    "note": "baseline reproduction with trace/condition diagnostics"
+   },
+   "C1_v2_budget4800": {
+    "S4_cap": 4800,
+    "weight_alpha": 1.0,
+    "note": "exact V2 objective, same weights/model/loss/bounds/tolerances; only S4 budget raised"
+   },
+   "C2_irls_continuation": {
+    "stages": [
+     {
+      "name": "S4a_weighted_alpha0.5",
+      "active": "all",
+      "cap": 400,
+      "loss": "soft_l1",
+      "f_scale": 4.0,
+      "weight_alpha": 0.5
+     },
+     {
+      "name": "S4b_weighted_alpha1.0",
+      "active": "all",
+      "cap": 2400,
+      "loss": "soft_l1",
+      "f_scale": 4.0,
+      "weight_alpha": 1.0
+     }
+    ],
+    "note": "w^0.5 cap400 then exact w^1.0 cap2400; final stage exact V2 objective; intermediate stage differs (warm start only)"
+   }
+  },
+  "diagnosis": "V2_repro comp1/comp0 S4 solver trace (accepted cost/step/gradient samples, last steps), weight distribution/downweighted counts/effective IRLS weights, S3 unweighted vs S4-start/final weighted Gauss-Newton Hessian condition number via exact block Schur complement (column-normalized and unscaled), parameter column norms/x_scale, stage costs/RMS, guard/coverage. All GT-free.",
+  "selection": "main strategy chosen after deterministic evaluation before multi-seed: deterministic gate requires both components final-stage success/status=2/nfev<cap, ok_ba_converged, clusterness 100%, coverage_ok, metric/center non-inferior to reproduced V2 within numerical tolerance (score/mAA >= V2 - 1e-4 pp; rel/abs center metrics <= V2 + 1e-4 pp / +1e-4 m), scene guard<=1.25. Prefer C1 if it passes gate (exact V2 objective throughout, simplest); else C2 if it passes; else fallback to best converged candidate or C1 and mark overall negative.",
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "seed_rule": "EXP-038 random_uniform_multiview_2000: np.random.default_rng([seed,cid]).choice(valid len>=3 pool, 2000, replace=False), same rule as EXP-038/040.",
+  "evaluation": "EXP-035..040 Umeyama center eval + third_party/metric.py via EXP-034 helpers (temporary filtered GT/threshold in EXP-041_tmp, cleaned); GT-free labels cluster0/cluster1/outliers."
+ },
+ "criteria": {
+  "sanity": "static sanity (orientation unit test, pycolmap SIMPLE_RADIAL formula, synthetic radial BA, pinhole equivalence) + RA/TA/tracks-pool reproduction + every run/stage analytic Jacobian FD passed.",
+  "v2_reproduction": "V2_repro matches stored EXP-040 V2: S4 comp0/comp1 nfev 82/2400, status 2/0, costs 6265.536/6259.813 (within 1e-6), weight loss/over-threshold/guard stats, four center metrics (<1e-9), metric 57.5342/40.3846/100 (<1e-9), submission sha256 identical.",
+  "coverage_ok": "every run/component: zero_obs_images=0; all 2000 tracks and all selected observations retained; per-image retained weight fraction >=0.80; per-track >=2 obs weight>=0.5; pair coverage recorded; no weight derived from GT.",
+  "deterministic_candidate_positive": "candidate (C1/C2) both components final stage success, status=2 (ftol) and nfev<cap, ok_ba_converged=True; clusterness=100%; coverage_ok; metric/center non-inferior to reproduced V2: score >= V2_score-1e-4 pp, mAA >= V2_mAA-1e-4 pp, abs_median <= V2_abs_median+1e-4 m, abs_rms <= V2_abs_rms+1e-4 m, rel_median <= V2_rel_median+1e-4 pp, rel_rms <= V2_rel_rms+1e-4 pp; per-GT-scene rel-median ratio <=1.25.",
+  "main_selection": "prefer C1 if deterministic_candidate_positive; else C2 if deterministic_candidate_positive; else C1 (mark failure).",
+  "multi_seed_positive": "main strategy seeds 101/202/303 full pipeline: 3/3 seeds both components final stage success, status=2 and nfev<cap (non-cap); 3/3 clusterness=100%; 3/3 coverage_ok; 3-seed mean score > 54.8031% (EXP-038 same-seed mean) AND mean mAA > 37.8205%; 3-seed mean relRMS <= 0.796894% (EXP-038 same-seed mean). Report mean+-std/range, per-seed deltas vs same-seed EXP-038, vs EXP-038 4-seed ref, EXP-040 V3 and COLMAP refs, any seed collapse/anomaly; no threshold/weight tuning.",
+  "classification": "overall_positive = sanity & v2_reproduction & deterministic_main_positive & multi_seed_positive. convergence_success = deterministic main strict convergence & 3/3 seeds final strict convergence & clusterness/coverage ok. metric_positive = deterministic metric/center non-inferior & multi-seed mean metric/center criteria. Verdict positive if overall_positive; partial/convergence_success_metric_partial if convergence_success and not metric_positive; negative otherwise."
+ },
+ "resource_budget": {
+  "cpu_threads": 4,
+  "target_total_wall_s": [
+   360,
+   540
+  ],
+  "gpu": "none",
+  "kaggle_submission": false,
+  "seeds": [
+   101,
+   202,
+   303
+  ]
+ }
+}

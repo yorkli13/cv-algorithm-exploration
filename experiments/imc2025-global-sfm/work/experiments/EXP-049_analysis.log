@@ -1,0 +1,134 @@
+====================================================================================================================
+EXP-049: Extended-seed replication of Support-Balanced Weighting (SBW): fresh paired holdout seeds 404/505 + 5-seed summary (ETs)
+started UTC: 2026-12-23T07:46:20Z
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 cv2=4.13.0 scipy=1.15.3 h5py=3.12.1 pycolmap=3.11.1
+threads: OMP=4 MKL=4 cv2.getNumThreads()=4 cpus=16
+refs sha256: EXP-048=bd6ea1a8a610cc3d.. EXP-047=058a9d6211dd2205.. EXP-046=a251ffc85b191bdf.. EXP-045=c584d2b3539c0f29.. EXP-044=ac4a97097b313888.. EXP-043=569921eae6bde02c.. EXP-041=09e76ccea4362e1a.. EXP-040=633e79dae0c7c45f.. EXP-039=1ddc790c69cb1aa9.. EXP-038=ccb0d2523e0f826c.. EXP-037=49ac52dece083ce2.. | prereg sha256=ae77f14540c0c7828586c867f3d9a6e8355e1d90b851374830498f1f2377dcf7
+SBW fixed rule: support-balanced weighting on C1 V2 base weights: W_i=sum_j w_ij; n_ref=median_i W_i; alpha_i=clip(sqrt(n_ref/W_i),0.5,2.0); w'_ij=alpha_i*w_ij; frozen at S3; no obs/track deletion; no post-scale guard; scaled S4 cap4800
+====================================================================================================================
+
+[0] Static sanity: orientation / pycolmap SIMPLE_RADIAL formula / synthetic radial BA / pinhole equivalence
+  orientation=True | pycolmap SIMPLE_RADIAL max_diff=5.68e-14px passed=True | synthetic radial BA=True | pinhole equiv=True -> static_ok=True
+
+[1] ETs data load + RA/TA/tracks pool reproduction (once, reused)
+  data: images=22 keypoints=89943 raw_matches=68914 K_primary=21 fallback=1
+  RA/TA/tracks pool reproduction: ra_ok=True (median 1.4810 deg) ta_ok=True pools_ok=True keep_edges=57 -> flow_repro_ok=True
+  components: comp0 nodes=10 comp1 nodes=9 (total 19)
+
+[2] Selection reproduction (fresh): det + legacy seeds 101/202/303 vs EXP-041 C1; holdout seeds 404/505 vs EXP-043 C1
+    holdout seed404 comp0: tracks=2000 obs=8311 sha16=97118744955ef8ea vs EXP-043 stored obs=8311 sha16=97118744955ef8ea ok=True
+    holdout seed404 comp1: tracks=2000 obs=7444 sha16=f286b89dc59e8a0b vs EXP-043 stored obs=7444 sha16=f286b89dc59e8a0b ok=True
+    holdout seed505 comp0: tracks=2000 obs=8266 sha16=a00d918378ee1079 vs EXP-043 stored obs=8266 sha16=a00d918378ee1079 ok=True
+    holdout seed505 comp1: tracks=2000 obs=7422 sha16=115d2477960dc8ce vs EXP-043 stored obs=7422 sha16=115d2477960dc8ce ok=True
+  selection reproduction all_ok=True
+
+[3] Stored archive verification (EXP-041 C1 det+101/202/303, EXP-048 SBW det+101/202/303): CSV sha + official metric + centers/rot + stored FD
+  [C1_det] passed=True sha_match=True/True fmt=True metric=True (score 57.5342%, mAA 40.3846%, A [21, 52]) center/rot=True storedFD=True (max 5.17e-09)
+  [C1_seed101] passed=True sha_match=True/True fmt=True metric=True (score 57.5342%, mAA 40.3846%, A [21, 52]) center/rot=True storedFD=True (max 5.15e-09)
+  [C1_seed202] passed=True sha_match=True/True fmt=True metric=True (score 51.4286%, mAA 34.6154%, A [18, 52]) center/rot=True storedFD=True (max 5.77e-09)
+  [C1_seed303] passed=True sha_match=True/True fmt=True metric=True (score 55.5556%, mAA 38.4615%, A [20, 52]) center/rot=True storedFD=True (max 5.92e-09)
+  [SBW_det] passed=True sha_match=True/True fmt=True metric=True (score 57.5342%, mAA 40.3846%, A [21, 52]) center/rot=True storedFD=True (max 4.18e-09)
+  [SBW_seed101] passed=True sha_match=True/True fmt=True metric=True (score 61.3333%, mAA 44.2308%, A [23, 52]) center/rot=True storedFD=True (max 5.15e-09)
+  [SBW_seed202] passed=True sha_match=True/True fmt=True metric=True (score 53.5211%, mAA 36.5385%, A [19, 52]) center/rot=True storedFD=True (max 4.98e-09)
+  [SBW_seed303] passed=True sha_match=True/True fmt=True metric=True (score 55.5556%, mAA 38.4615%, A [20, 52]) center/rot=True storedFD=True (max 4.94e-09)
+  [C1_det_exp048_repro] passed=True sha=4087ba46ed20111c..
+  C1 4-run spread recompute vs EXP-044 table max diffs: mm=3.02e-07 rel%=3.91e-08 rot=6.78e-08 -> ok=True
+
+[4] Fresh paired holdout seeds 404/505: selection -> pinhole -> shared fresh S1-S3 -> C1 S4 (cap4800) + SBW S4 (cap4800) from same S3 state
+
+===== HOLDOUT SEED 404 =====
+  [seed404] shared prep: selection 0.02s, pinhole 1.54s, S1-S3 13.10s, total 14.67s
+    [seed404 comp0] S3 prep nfev=[3, 5, 134] status=[2, 2, 2] V2 loss=0.2551% >8px=33 guard=0 | vs EXP-043 S1-S3 ok=True
+    [seed404 comp1] S3 prep nfev=[4, 6, 545] status=[2, 2, 2] V2 loss=0.4052% >8px=51 guard=0 | vs EXP-043 S1-S3 ok=True
+  [C1_seed404] C1 S4 nfev=[96, 2011] status=[2, 2] | stages nfev c0=[3, 5, 134, 96] c1=[4, 6, 545, 2011] | gate=True | EVAL score=47.0588% mAA=30.7692% A=16/52 absMed=25.278mm absRMS=37.161mm relRMS=0.8913% rotMed=0.4117deg t_s4=40.71s
+  [C1_seed404] vs EXP-043 C1: passed=True sha_equal=True stages=True cost=True metric=True centers=True rot=True per_image=True (max center diff 0.00e+00 m, rot 0.00e+00 deg)
+  [SBW_seed404] SBW S4 nfev=[99, 1377] status=[2, 2] | stages nfev c0=[3, 5, 134, 99] c1=[4, 6, 545, 1377] | gate=True | EVAL score=49.2754% mAA=32.6923% A=17/52 absMed=24.518mm absRMS=36.030mm relRMS=0.8649% rotMed=0.4147deg t_s4=29.03s
+    [SBW_seed404 comp0] alpha min/max/mean=0.8228/1.9338/1.1408 up=5 down=5 clip_lo/hi=0/0 n_ref=863.85 W_base=8289.8->W_scaled=8210.5
+      alpha per cam: another_et_another_et001:0.864, another_et_another_et002:0.823, another_et_another_et003:0.968, another_et_another_et004:0.862, another_et_another_et005:0.849, another_et_another_et006:1.035, another_et_another_et007:1.103, another_et_another_et008:1.288, another_et_another_et009:1.683, another_et_another_et010:1.934
+      scaled w min/max=0.0207/1.9338 changed>1e-4=8311/8311 | base frac min=0.99077 scaled frac min=0.81896 down cams=['another_et_another_et001', 'another_et_another_et002', 'another_et_another_et003', 'another_et_another_et004', 'another_et_another_et005'] | track active base/scaled min=2/0 scaled_pos_min=3 scaled_active_lt2_tracks=1
+      S4 cost=4150.134133 wObsRMS=1.0677 unwObsRMS=1.8460 k=[-0.00066,+0.01655] fr=[0.99904,1.00397] minDepth=0.6634 FD=5.04e-09
+    [SBW_seed404 comp1] alpha min/max/mean=0.8232/1.4061/1.0217 up=4 down=4 clip_lo/hi=0/0 n_ref=788.90 W_base=7413.8->W_scaled=7158.5
+      alpha per cam: et_et000:1.126, et_et001:0.949, et_et002:1.000, et_et003:1.406, et_et004:1.198, et_et005:0.841, et_et006:0.831, et_et007:0.823, et_et008:1.021
+      scaled w min/max=0.0212/1.4061 changed>1e-4=6651/7444 | base frac min=0.99299 scaled frac min=0.81977 down cams=['et_et001', 'et_et005', 'et_et006', 'et_et007'] | track active base/scaled min=2/1 scaled_pos_min=3 scaled_active_lt2_tracks=1
+      S4 cost=3918.827310 wObsRMS=1.1370 unwObsRMS=1.9569 k=[-0.13309,-0.10856] fr=[0.95180,0.96823] minDepth=0.9980 FD=4.41e-09
+  [seed404 PAIR] dScore=+2.2165pp dA=+1 dmAA=+1.9231pp dRelRMS=-0.0264pp dAbsMed=-0.759mm dAbsRMS=-1.132mm | seed flow wall=84.77s
+
+===== HOLDOUT SEED 505 =====
+  [seed505] shared prep: selection 0.02s, pinhole 1.82s, S1-S3 12.35s, total 14.20s
+    [seed505 comp0] S3 prep nfev=[3, 5, 126] status=[2, 2, 2] V2 loss=0.3502% >8px=45 guard=0 | vs EXP-043 S1-S3 ok=True
+    [seed505 comp1] S3 prep nfev=[4, 6, 528] status=[2, 2, 2] V2 loss=0.3798% >8px=47 guard=0 | vs EXP-043 S1-S3 ok=True
+  [C1_seed505] C1 S4 nfev=[194, 1847] status=[2, 2] | stages nfev c0=[3, 5, 126, 194] c1=[4, 6, 528, 1847] | gate=True | EVAL score=53.5211% mAA=36.5385% A=19/52 absMed=24.826mm absRMS=33.497mm relRMS=0.8111% rotMed=0.4221deg t_s4=37.70s
+  [C1_seed505] vs EXP-043 C1: passed=True sha_equal=True stages=True cost=True metric=True centers=True rot=True per_image=True (max center diff 0.00e+00 m, rot 0.00e+00 deg)
+  [SBW_seed505] SBW S4 nfev=[189, 2336] status=[2, 2] | stages nfev c0=[3, 5, 126, 189] c1=[4, 6, 528, 2336] | gate=True | EVAL score=55.5556% mAA=38.4615% A=20/52 absMed=24.848mm absRMS=32.774mm relRMS=0.7935% rotMed=0.4283deg t_s4=46.75s
+    [SBW_seed505 comp0] alpha min/max/mean=0.8322/1.8187/1.1244 up=5 down=5 clip_lo/hi=0/0 n_ref=853.37 W_base=8237.1->W_scaled=8157.1
+      alpha per cam: another_et_another_et001:0.865, another_et_another_et002:0.832, another_et_another_et003:0.970, another_et_another_et004:0.859, another_et_another_et005:0.854, another_et_another_et006:1.033, another_et_another_et007:1.086, another_et_another_et008:1.253, another_et_another_et009:1.674, another_et_another_et010:1.819
+      scaled w min/max=0.0170/1.8187 changed>1e-4=8266/8266 | base frac min=0.99260 scaled frac min=0.82758 down cams=['another_et_another_et001', 'another_et_another_et002', 'another_et_another_et003', 'another_et_another_et004', 'another_et_another_et005'] | track active base/scaled min=2/0 scaled_pos_min=3 scaled_active_lt2_tracks=3
+      S4 cost=4492.964577 wObsRMS=1.1309 unwObsRMS=1.9568 k=[-0.00172,+0.00770] fr=[1.00022,1.00303] minDepth=0.6626 FD=5.05e-09
+    [SBW_seed505 comp1] alpha min/max/mean=0.8124/1.3762/1.0086 up=4 down=4 clip_lo/hi=0/0 n_ref=767.02 W_base=7393.8->W_scaled=7048.7
+      alpha per cam: et_et000:1.116, et_et001:0.932, et_et002:1.000, et_et003:1.376, et_et004:1.179, et_et005:0.833, et_et006:0.813, et_et007:0.812, et_et008:1.016
+      scaled w min/max=0.0203/1.3762 changed>1e-4=6652/7422 | base frac min=0.99314 scaled frac min=0.80906 down cams=['et_et001', 'et_et005', 'et_et006', 'et_et007'] | track active base/scaled min=2/1 scaled_pos_min=3 scaled_active_lt2_tracks=1
+      S4 cost=3613.975281 wObsRMS=1.0821 unwObsRMS=2.1210 k=[-0.13987,-0.10177] fr=[0.95340,0.96913] minDepth=0.9912 FD=4.57e-09
+  [seed505 PAIR] dScore=+2.0344pp dA=+1 dmAA=+1.9231pp dRelRMS=-0.0176pp dAbsMed=+0.022mm dAbsRMS=-0.722mm | seed flow wall=98.99s
+
+  HOLDOUT PAIR summary (404/505):
+    seed404: C1 47.0588/30.7692/A16 relRMS=0.8913% absMed=25.278mm | SBW 49.2754/32.6923/A17 relRMS=0.8649% absMed=24.518mm | delta score=+2.2165pp mAA=+1.9231pp dA=+1 relRMS=-0.0264pp relRMS_ratio=0.9704
+    seed505: C1 53.5211/36.5385/A19 relRMS=0.8111% absMed=24.826mm | SBW 55.5556/38.4615/A20 relRMS=0.7935% absMed=24.848mm | delta score=+2.0344pp mAA=+1.9231pp dA=+1 relRMS=-0.0176pp relRMS_ratio=0.9783
+    holdout mean: C1 50.2900/33.6538/A17.5 relRMS=0.8512% | SBW 52.4155/35.5769/A18.5 relRMS=0.8292% | delta score=+2.1255pp mAA=+1.9231pp relRMS=-0.0220pp
+
+[5] 5-seed paired summary (101/202/303 archived EXP-041 C1 & EXP-048 SBW + fresh 404/505)
+  5-seed per-seed table:
+    seed101 [archive_verified]: C1 57.5342/40.3846/A21/relRMS 0.7496% relMed 0.4987% absMed 21.560mm | SBW 61.3333/44.2308/A23/relRMS 0.7337% relMed 0.4707% absMed 20.745mm | dScore=+3.7991pp dA=+2 dmAA=+3.8462pp dRelRMS=-0.0159pp dAbsMed=-0.814mm
+    seed202 [archive_verified]: C1 51.4286/34.6154/A18/relRMS 0.7917% relMed 0.6230% absMed 27.370mm | SBW 53.5211/36.5385/A19/relRMS 0.7660% relMed 0.6183% absMed 26.025mm | dScore=+2.0926pp dA=+1 dmAA=+1.9231pp dRelRMS=-0.0257pp dAbsMed=-1.344mm
+    seed303 [archive_verified]: C1 55.5556/38.4615/A20/relRMS 0.8243% relMed 0.5162% absMed 21.322mm | SBW 55.5556/38.4615/A20/relRMS 0.8107% relMed 0.5213% absMed 22.978mm | dScore=+0.0000pp dA=+0 dmAA=+0.0000pp dRelRMS=-0.0136pp dAbsMed=+1.656mm
+    seed404 [fresh_paired_holdout]: C1 47.0588/30.7692/A16/relRMS 0.8913% relMed 0.5735% absMed 25.278mm | SBW 49.2754/32.6923/A17/relRMS 0.8649% relMed 0.5563% absMed 24.518mm | dScore=+2.2165pp dA=+1 dmAA=+1.9231pp dRelRMS=-0.0264pp dAbsMed=-0.759mm
+    seed505 [fresh_paired_holdout]: C1 53.5211/36.5385/A19/relRMS 0.8111% relMed 0.6093% absMed 24.826mm | SBW 55.5556/38.4615/A20/relRMS 0.7935% relMed 0.6112% absMed 24.848mm | dScore=+2.0344pp dA=+1 dmAA=+1.9231pp dRelRMS=-0.0176pp dAbsMed=+0.022mm
+  5-seed means±std (ddof=0):
+    score %     : SBW 55.0482±3.8904 [49.2754..61.3333] | C1 53.0197±3.6091 [47.0588..57.5342] | delta mean +2.0285%
+    mAA %       : SBW 38.0769±3.7290 [32.6923..44.2308] | C1 36.1538±3.3086 [30.7692..40.3846] | delta mean +1.9231%
+    relRMS %    : SBW 0.7938±0.0441 [0.7337..0.8649] | C1 0.8136±0.0463 [0.7496..0.8913] | delta mean -0.0198%
+    absMed mm   : SBW 23.8229±1.8205 [20.7454..26.0252] | C1 24.0709±2.3140 [21.3215..27.3697] | delta mean -0.2480mm
+    absRMS mm   : SBW 32.6749±1.9956 [29.9150..36.0297] | C1 33.4930±2.1331 [30.5226..37.1612] | delta mean -0.8181mm
+    relMed %    : SBW 0.5555±0.0555 [0.4707..0.6183] | C1 0.5641±0.0493 [0.4987..0.6230] | delta mean -0.0086%
+    rotMed deg  : SBW 0.3554±0.0608 [0.2645..0.4283] | C1 0.3566±0.0529 [0.2837..0.4221] | delta mean -0.0012deg
+    A hits/52   : SBW 19.800±1.939 | C1 18.800±1.720 | delta +1.000
+    legacy3 mean (101/202/303): SBW 56.8033/39.7436/relRMS 0.7701% vs C1 54.8395/37.8205/0.7885%
+    holdout2 mean (404/505):    SBW 52.4155/35.5769/relRMS 0.8292% vs C1 50.2900/33.6538/0.8512%
+
+[6] Low-support dynamic groups (GT-free) + per-camera 5-seed errors + 5-seed cross-solution spread (common ref = EXP-041 C1 det)
+  dynamic obs<=Q1 targets: det comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'] (Q1=591.0) comp1=['et_et003', 'et_et004', 'et_et000'] (Q1=832.0) | identical_across_5seeds=True
+    seed101: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'] (Q1=606.0) comp1=['et_et003', 'et_et004', 'et_et000'] (Q1=636.0)
+    seed202: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'] (Q1=582.2) comp1=['et_et003', 'et_et004', 'et_et000'] (Q1=637.0)
+    seed303: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'] (Q1=599.5) comp1=['et_et003', 'et_et004', 'et_et000'] (Q1=631.0)
+    seed404: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'] (Q1=570.0) comp1=['et_et003', 'et_et004', 'et_et000'] (Q1=623.0)
+    seed505: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'] (Q1=590.5) comp1=['et_et003', 'et_et004', 'et_et000'] (Q1=618.0)
+  primary 5-seed target union (6 cams): ['another_et_another_et008', 'another_et_another_et009', 'another_et_another_et010', 'et_et000', 'et_et003', 'et_et004'] | det target (6): ['another_et_another_et008', 'another_et_another_et009', 'another_et_another_et010', 'et_et000', 'et_et003', 'et_et004']
+  GROUP primary_target_group (6 cams): spread_rel SBW 0.2864% vs C1 0.2936% (ratio 0.975) | spread_mm 2.295/2.352mm (ratio 0.976) | rot 0.2436/0.2373deg (ratio 1.026) | 5-run GTabs 28.53/30.36mm (ratio 0.940) | spread_rel improved cams 5/6 | GTabs improved 5/6 | min3=0.940 any<=0.90=False
+  GROUP det_target_group (6 cams): spread_rel SBW 0.2864% vs C1 0.2936% (ratio 0.975) | spread_mm 2.295/2.352mm (ratio 0.976) | rot 0.2436/0.2373deg (ratio 1.026) | 5-run GTabs 28.53/30.36mm (ratio 0.940) | spread_rel improved cams 5/6 | GTabs improved 5/6 | min3=0.940 any<=0.90=False
+  GROUP non_target_group (13 cams): spread_rel SBW 0.1395% vs C1 0.1375% (ratio 1.015) | spread_mm 1.119/1.102mm (ratio 1.016) | rot 0.2053/0.2063deg (ratio 0.995) | 5-run GTabs 28.56/28.72mm (ratio 0.994) | spread_rel improved cams 5/13 | GTabs improved 9/13 | min3=0.994 any<=0.90=False
+  GROUP all_19_cameras (19 cams): spread_rel SBW 0.1859% vs C1 0.1868% (ratio 0.995) | spread_mm 1.490/1.497mm (ratio 0.996) | rot 0.2174/0.2161deg (ratio 1.006) | 5-run GTabs 28.55/29.24mm (ratio 0.976) | spread_rel improved cams 10/19 | GTabs improved 14/19 | min3=0.976 any<=0.90=False
+
+[7] Horn hit differences (eval-only):
+    seed101: dA=+2 dScore=+3.7991pp dmAA=+3.8462pp changed={'ET': {'0.04': {'c1_hits': 8, 'sbw_hits': 9, 'delta': 1}}, 'another_ET': {'0.002': {'c1_hits': 3, 'sbw_hits': 2, 'delta': -1}, '0.005': {'c1_hits': 4, 'sbw_hits': 3, 'delta': -1}, '0.04': {'c1_hits': 7, 'sbw_hits': 8, 'delta': 1}}}
+    seed202: dA=+1 dScore=+2.0926pp dmAA=+1.9231pp changed={'another_ET': {'0.002': {'c1_hits': 1, 'sbw_hits': 3, 'delta': 2}, '0.04': {'c1_hits': 8, 'sbw_hits': 9, 'delta': 1}}}
+    seed303: dA=+0 dScore=+0.0000pp dmAA=+0.0000pp changed={'another_ET': {'0.01': {'c1_hits': 5, 'sbw_hits': 4, 'delta': -1}, '0.04': {'c1_hits': 7, 'sbw_hits': 8, 'delta': 1}}}
+    seed404: dA=+1 dScore=+2.2165pp dmAA=+1.9231pp changed={'another_ET': {'0.04': {'c1_hits': 7, 'sbw_hits': 8, 'delta': 1}}}
+    seed505: dA=+1 dScore=+2.0344pp dmAA=+1.9231pp changed={'another_ET': {'0.04': {'c1_hits': 7, 'sbw_hits': 8, 'delta': 1}}}
+
+[8] Pre-registered criteria / verdict
+  sanity: static=True flow=True sel=True archive=True holdoutC1repro=True freshFD=True (max 5.05e-09) -> sanity_repro_ok=True
+  holdout gates: C1_seed404:gate=True,conv=True,cov=True,pair=True; SBW_seed404:gate=True,conv=True,cov=True,pair=True; C1_seed505:gate=True,conv=True,cov=True,pair=True; SBW_seed505:gate=True,conv=True,cov=True,pair=True -> holdout_gate_all_ok=True
+  holdout center: both_better=True no_worse_both=True avg_imp_no_worse=True mean_ratio=0.9742 -> center_ok=True | no_collapse_2hits=True any_collapse=False
+  5-seed: mean score SBW 55.0482% vs C1 53.0197% (strict> True) | mAA 38.0769% vs 36.1538% (strict> True) | relRMS 0.7938% vs 0.8136% (< True) | per-seed dA {'101': 2, '202': 1, '303': 0, '404': 1, '505': 1} no_collapse=True
+  negative flags: sanity_fail=False gate_fail=False holdout_collapse=False holdout_center_worse=False five_mean_worse=False
+  VERDICT: strong_positive=True partial_positive=False negative=False -> overall_verdict=strong_positive
+
+[9] Summary CSV written: EXP-049_runs_summary.csv (4 rows)
+
+[10] Resources / cleanup / integrity
+  total wall=187.50s; timings: static_sanity_s=0.182s, setup_and_reproduction_s=1.942s, selection_repro_s=0.135s, archive_verify_s=0.963s, seed404_prepare_s3_s=14.665s, seed404_sbw_s4_s=29.030s, seed404_c1_s4_s=40.712s, seed404_flow_s=84.775s, seed505_prepare_s3_s=14.197s, seed505_sbw_s4_s=46.752s, seed505_c1_s4_s=37.696s, seed505_flow_s=98.989s, cleanup_s=0.000s
+  resources: {"wall_s": 187.495176299999, "n_samples": 1714, "proc_cpu_percent_mean": 99.76645274212368, "proc_cpu_percent_max": 129.0, "sys_cpu_percent_mean": 11.164877479579928, "sys_cpu_percent_max": 49.6, "rss_max_mb": 174.203125, "rss_mean_mb": 157.92161063302217, "peak_wset_max_mb": 176.10546875, "cpu_user_s": 162.28125, "cpu_system_s": 24.953125}
+  cleanup: removed 2 files, 5559 bytes, tmp_root_removed=True
+  integrity: files before=350 after=350 all_unchanged=True added=[] removed=[] changed=[]
+  prereg unchanged=True script unchanged=True ok=True
+
+[11] Done. Results JSON: work/experiments/EXP-049_results.json

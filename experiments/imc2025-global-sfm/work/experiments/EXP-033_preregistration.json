@@ -1,0 +1,56 @@
+{
+  "experiment_id": "EXP-033",
+  "title": "Self-implemented Global SfM stage A+B: two-view relative pose + SO(3) rotation averaging",
+  "date_utc": "2026-12-22T09:57:18Z",
+  "threads": {
+    "OMP_NUM_THREADS": 4,
+    "MKL_NUM_THREADS": 4,
+    "cv2.setNumThreads": 4,
+    "device": "CPU only"
+  },
+  "gt_usage": "GT labels (data/train_labels.csv) are used only for evaluation, category statistics, and coordinate-convention sanity validation. GT never participates in edge selection, weights, initialization, or optimization.",
+  "stage_a": {
+    "min_raw_matches": 15,
+    "min_raw_matches_rationale": "consistent with baseline min_matches=15 and gives >=3x redundancy over 5-point minimal solver",
+    "essential_estimator": "cv2.findEssentialMat(p1_norm, p2_norm, I, method=cv2.RANSAC [5-point], prob=0.999, threshold=4.0/sqrt(f1*f2), maxIters=1000), cv2.setRNGSeed(20261222) before each call",
+    "pose_recovery": "cv2.recoverPose(E, p1_norm, p2_norm, I, mask=mask_E); cheirality-valid = output mask",
+    "reliable_edge_rule_gt_free": {
+      "min_E_inliers": 30,
+      "min_inlier_ratio_nE_over_raw": 0.5,
+      "min_cheirality_ratio_nvalid_over_nE": 0.8
+    },
+    "criterion": "convention sanity checks pass AND reliable same-scene pairs >= 20 AND median relative rotation error on reliable same-scene pairs < 5.0 deg AND median inlier ratio >= 0.5 AND median cheirality ratio >= 0.9"
+  },
+  "stage_b": {
+    "graph": "all reliable edges (undirected, fixed order-independent thresholds above); connected components; rotation averaging per component",
+    "weight": "w_ij = n_cheirality_valid_inliers; residual weight sqrt(w_ij / median_component_weight)",
+    "initialization": "per component: root = node with maximum weighted degree (tie: lexicographic); R_root = I; propagate along maximum spanning tree (Kruskal, weight desc, tie (a,b))",
+    "residual": "sqrt(w_rel) * Log(R_j^T R_ij R_i) in radians (3-vector per edge)",
+    "optimizer": {
+      "method": "trf",
+      "loss": "soft_l1",
+      "f_scale_rad": 0.05,
+      "max_nfev": 200,
+      "xtol": 1e-10,
+      "ftol": 1e-10,
+      "gtol": 1e-10,
+      "parameterization": "absolute rotation vector per non-root node, R=exp([w]_x)"
+    },
+    "evaluation_gauge": "per GT scene world-frame chordal alignment (right multiplication): Q = argmin sum_i ||R_est_i Q - R_gt_i||_F, closed-form SVD of sum_i R_est_i^T R_gt_i; aligned R_i = R_est_i Q; per-image error = geodesic angle(aligned_i^T R_gt_i)",
+    "criterion": "ETs primary: median global rotation error on max connected component non-outlier estimated images < 10.0 deg AND optimizer converges (cost_after <= cost_before, success) AND RA-implied reliable same-scene relative rotation error median <= max(10.0 deg, stage-A median + 2.0 deg)"
+  },
+  "stage_c": {
+    "trigger": "ETs primary stage B median global rotation error (non-outlier estimated images, per-scene Kabsch aligned) < 10.0 deg",
+    "method_if_triggered": "GT-free linear translation averaging on rotation-consistent reliable edges (post-RA rotation residual < 5 deg): connected components + iterative degree<=1 pruning (2-core); per component root=max weighted-degree node with c_root=0; minimize sum_e w_e ||(I - d_e d_e^T)(c_b - c_a)||^2 with d_e = -R_b^T t_ab (unit, direction c_b - c_a), w_e = n_valid/median n_valid, via smallest eigenvector of reduced L = sum w B^T (I-dd^T) B, RMS radius normalized to 1; evaluated vs GT camera centers with Umeyama similarity + third_party/metric.py register_by_Horn / mAA_on_cameras analog"
+  },
+  "datasets": {
+    "ETs": {
+      "role": "primary + K sensitivity",
+      "primary_K": "featureout ETs colmap_rec_aliked/0 reconstruction cameras.bin (SIMPLE_PINHOLE, BA-optimized, per-image) with legality gate -> DB prior fallback; sensitivity: DB prior pinhole and EXP-025 simple-radial BA artifact (undistortPointsIter)"
+    },
+    "stairs": {
+      "role": "hard control (if time allows; cheap CPU run)",
+      "primary_K": "featureout stairs colmap.db prior SIMPLE_PINHOLE per image (all 51 images 1280x1024, f=1536)"
+    }
+  }
+}

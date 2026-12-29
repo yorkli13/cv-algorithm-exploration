@@ -1,0 +1,251 @@
+================================================================================================================
+EXP-037: Staged radial BA + convergence budget + intrinsic parameterization/preconditioning + weak regularization (ETs)
+started UTC: 2026-12-22T12:11:26Z
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 cv2=4.13.0 scipy=1.15.3 h5py=3.12.1 pycolmap=3.11.1
+threads: OMP=4 MKL=4 cv2.getNumThreads()=4 cpus=16
+refs sha256: EXP-033=732782ab76030337.. EXP-034=e735629c42b4fdcd.. EXP-035=e7baa8af82afc2f3.. EXP-036=13cb943ef17f91f7..
+pre-registration: work\experiments\EXP-037_preregistration.json sha256=d07f81eb97fb71fa02aba5f637238b475d723d817d0041931bb4bd56f2e3983d
+================================================================================================================
+
+[1] Sanity: orientation / pycolmap SIMPLE_RADIAL / synthetic radial BA (reuse EXP-036) / pinhole equivalence
+  orientation unit test: passed=True | pycolmap SIMPLE_RADIAL validation: passed=True max_diff_px=5.68e-14 | synthetic radial BA (EXP-036 reuse): passed=True | pinhole equiv (EXP-036 reuse): passed=True
+
+[2] ETs data + EXP-033 RA / EXP-034 TA / EXP-035 tracks + pinhole BA reproduction (EXP-036-identical setup)
+  ETs images=22 keypoints=89943 stored_pairs=157 key1>key2=125 raw_matches=68914
+  K recon_pinhole: primary=21 fallback=1 models=['SIMPLE_PINHOLE'] f_range=[167.58189028930178, 773.178560802524] all_legal=True
+  source hashes: keypoints=a5b3f9aca75ede5b.. matches=022876f4ae21be7a..
+  Stage A: pairs=157 reliable=96 | Stage B RA: median err=1.4810 deg vs stored 1.4810 (diff 0.00000); root-gauge dR max=4.96e-10 -> passed=True
+  Stage C baseline TA: centers 19/22 max|diff vs EXP-034|=4.96e-10 scene_map_equal=True -> passed=True
+  Baseline TA metric: score=3.7736% mAA=1.9231% cluster=100.00% (stored 3.7736/1.9231) -> passed=True
+  comp0 tracks: nodes=10 edges=31 tracks>=2=7674 conflicts=6824 valid_points=6227 (len>=3 3733) sampled=2000 obs=10097
+  comp1 tracks: nodes=9 edges=25 tracks>=2=7307 conflicts=3134 valid_points=6390 (len>=3 3696) sampled=2000 obs=8691
+  tracks/triangulation reproduction vs EXP-035: passed=True
+  comp0 pinhole fixedR: nfev=27 status=2 cost 145916.334->23304.222 | jointR: nfev=17 status=2 cost 23304.222->8617.349
+  comp1 pinhole fixedR: nfev=33 status=2 cost 198338.672->27905.681 | jointR: nfev=23 status=2 cost 27905.681->11506.093
+  pinhole jointR repro: score=34.9206% mAA=21.1538% cluster=100.00% absMed=0.0306 absRMS=0.0491 relMed=0.781% relRMS=1.160% -> passed=True
+
+[2b] Model equivalence & analytic sparse Jacobian FD checks (real component states, sq/sq_c/reg with nonzero intrinsics)
+  pinhole model vs EXP-035 BAModel: passed=True res_diff=1.14e-13 jac_diff=1.14e-13
+  direct per-image k vs EXP-036 RadialBAModel: passed=True res_diff=0.00e+00 jac_diff=0.00e+00
+  sq forward vs SIMPLE_RADIAL formula: max_diff=2.27e-13px; FD max_rel=4.02e-09 passed=True
+  sqc forward vs SIMPLE_RADIAL formula: max_diff=2.27e-13px; FD max_rel=3.94e-09 passed=True
+  comp0_sqc_reg20_nonzero_intrinsics: FD max_rel=3.98e-09 (n_dirs=28) passed=True
+  comp1_sqc_reg20_nonzero_intrinsics: FD max_rel=4.48e-09 (n_dirs=26) passed=True
+  Jacobian column-norm / intrinsic-coupling diagnostics at pinhole jointR state (px per param unit):
+  [comp0] r0^2(mean r^2 at pinhole jointR)=0.11082
+    pinhole_k_only: col-norm medians centers=8669.0 pts=696.7 rot=12344.7 | intr ['k_i'] norms=[1101.63] | |cos| med=None min=None max=None
+    direct_fk: col-norm medians centers=8669.0 pts=696.7 rot=12344.7 | intr ['k_i', 'df_i'] norms=[1101.63, 5972.25] | |cos| med=0.900729914831841 min=0.8706195855897984 max=0.9284120393788444
+    sq_fk: col-norm medians centers=8669.0 pts=696.7 rot=12344.7 | intr ['s_i(focal-scale)', 'q_i(radial)'] norms=[5972.25, 1101.63] | |cos| med=0.900729914831841 min=0.8706195855897984 max=0.9284120393788444
+    sqc_fk: col-norm medians centers=8669.0 pts=696.7 rot=12344.7 | intr ['s_i(focal-scale)', 'q_i(radial)'] norms=[5972.25, 541.4] | |cos| med=0.5260652803240862 min=0.45204918758350243 max=0.7662699596052165
+  [comp1] r0^2(mean r^2 at pinhole jointR)=0.07183
+    pinhole_k_only: col-norm medians centers=9896.1 pts=550.5 rot=21292.6 | intr ['k_i'] norms=[939.65] | |cos| med=None min=None max=None
+    direct_fk: col-norm medians centers=9896.1 pts=550.5 rot=21292.6 | intr ['k_i', 'df_i'] norms=[939.65, 6791.47] | |cos| med=0.928368113207803 min=0.9136417510756834 max=0.9622010714829015
+    sq_fk: col-norm medians centers=9896.1 pts=550.5 rot=21292.6 | intr ['s_i(focal-scale)', 'q_i(radial)'] norms=[6791.47, 939.65] | |cos| med=0.928368113207803 min=0.9136417510756834 max=0.9622010714829015
+    sqc_fk: col-norm medians centers=9896.1 pts=550.5 rot=21292.6 | intr ['s_i(focal-scale)', 'q_i(radial)'] norms=[6791.47, 507.65] | |cos| med=0.738367406485051 min=0.47443026332839827 max=0.8644265762179784
+
+[3] EXP-036 main reproduction: per-image k, f fixed, direct, single stage all, max_nfev=50
+  EXP-036 main reproduction: passed=True | comp0: nfev=50/50 status=0 cost=8582.496; comp1: nfev=50/50 status=0 cost=11092.234
+    metric now 40.0000%/25.0000%/100.0% (stored 40.0000/25.0000); center absMed=0.0329 absRMS=0.0464 relMed=0.746% relRMS=1.096%
+
+[4] Radial BA variants (staged S1 intrinsics 60 / S2 pose+points 150 / S3 joint all 800; GT-free)
+  r0^2 per component (mean normalized r^2 at pinhole jointR state): {0: 0.11082047990360702, 1: 0.07183205627212103}
+
+  --- staged_fk_scaled_centered: PRIMARY: staged per-image f+k in centered linear radial basis (sqc), soft_l1, no reg, warm start pinhole jointR ---
+    comp0: npts=2000 nobs=10097 nparams=6073 (+intr 20) | final_stage success=True status=2 nfev=94/800 cap_hit=False all_stages_success=True | data_cost 8617.349->8563.931 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=20 cap=60: success=True status=2 nfev=4 cost 8617.349->8598.341 obs_med 0.6122->0.6116 obs_rms 1.7718->1.7706 k=[-0.00786,+0.00738] fr=[0.99877,1.00142] t=0.05s jac_fd=3.8866815507371715e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6053 cap=150: success=True status=2 nfev=5 cost 8598.341->8588.080 obs_med 0.6116->0.6114 obs_rms 1.7706->1.7700 k=[-0.00786,+0.00738] fr=[0.99877,1.00142] t=0.10s jac_fd=
+      [S3_joint_all] active=all n=6073 cap=800: success=True status=2 nfev=94 cost 8588.080->8563.931 obs_med 0.6114->0.6119 obs_rms 1.7700->1.7675 k=[-0.02138,+0.01747] fr=[0.99527,1.00372] t=1.88s jac_fd=
+      final reproj obs med=0.6119 rms=1.7675 p90=1.6189px | track_rms med=0.7213 rms=1.7732px (before: obs rms=1.7718, track rms=1.7771) | minDepth=0.6613 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.02138 med=+0.00321 max=+0.01747 max|k|=0.02138 bound_hits=0 | f_ratio=[0.99527,1.00372] bound_hits=0 | corner_scale=[0.9906,1.0077]
+      k per node: another_et_another_et001.png=+0.01591, another_et_another_et002.png=+0.00335, another_et_another_et003.png=+0.01747, another_et_another_et004.png=-0.00543, another_et_another_et005.png=+0.00943, another_et_another_et006.png=+0.00307, another_et_another_et007.png=-0.00249, another_et_another_et008.png=+0.00421, another_et_another_et009.png=-0.00899, another_et_another_et010.png=-0.02138
+      f_ratio per node: another_et_another_et001.png=0.99716, another_et_another_et002.png=0.99957, another_et_another_et003.png=0.99527, another_et_another_et004.png=0.99974, another_et_another_et005.png=0.99814, another_et_another_et006.png=0.99823, another_et_another_et007.png=0.99657, another_et_another_et008.png=1.00091, another_et_another_et009.png=1.00037, another_et_another_et010.png=1.00372
+    comp1: npts=2000 nobs=8691 nparams=6065 (+intr 18) | final_stage success=True status=2 nfev=474/800 cap_hit=False all_stages_success=True | data_cost 11506.093->10864.001 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=18 cap=60: success=True status=2 nfev=4 cost 11506.093->11431.745 obs_med 0.5322->0.5262 obs_rms 2.5183->2.5119 k=[-0.02314,+0.00298] fr=[0.99964,1.00336] t=0.05s jac_fd=3.839800256225585e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6047 cap=150: success=True status=2 nfev=21 cost 11431.745->11381.766 obs_med 0.5262->0.5185 obs_rms 2.5119->2.5106 k=[-0.02314,+0.00298] fr=[0.99964,1.00336] t=0.38s jac_fd=
+      [S3_joint_all] active=all n=6065 cap=800: success=True status=2 nfev=474 cost 11381.766->10864.001 obs_med 0.5185->0.4318 obs_rms 2.5106->2.4734 k=[-0.12497,-0.09830] fr=[0.96789,0.98268] t=9.20s jac_fd=
+      final reproj obs med=0.4318 rms=2.4734 p90=1.5927px | track_rms med=0.4981 rms=2.3778px (before: obs rms=2.5183, track rms=2.4214) | minDepth=0.9976 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.12497 med=-0.10304 max=-0.09830 max|k|=0.12497 bound_hits=0 | f_ratio=[0.96789,0.98268] bound_hits=0 | corner_scale=[0.9596,0.9681]
+      k per node: et_et000.png=-0.10140, et_et001.png=-0.11968, et_et002.png=-0.10304, et_et003.png=-0.09830, et_et004.png=-0.11371, et_et005.png=-0.12497, et_et006.png=-0.10098, et_et007.png=-0.10255, et_et008.png=-0.12303
+      f_ratio per node: et_et000.png=0.97205, et_et001.png=0.97101, et_et002.png=0.96789, et_et003.png=0.97430, et_et004.png=0.98149, et_et005.png=0.98109, et_et006.png=0.97282, et_et007.png=0.96819, et_et008.png=0.98268
+    EVAL staged_fk_scaled_centered: absMed=0.0265 absRMS=0.0391 relMed=0.650% relRMS=0.942% | score=51.4286% mAA=34.6154% cluster=100.0% (A=18/52)
+      [another_ET] absMed=0.0331 relMed=0.844% relRMS=0.951% Horn mAA=0.32142857142857145 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+      [ET] absMed=0.0265 relMed=0.601% relRMS=0.931% Horn mAA=0.375 hits={'0.002': 1, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+      global rotation err med=0.363 deg | edge world-dir err med=0.561 deg p90=1.353 deg | time=11.88s
+
+  --- staged_per_image_k: V1: staged per-image k (f fixed) with S1/S2/S3 and 800 budget (EXP-036 main under staging) ---
+    comp0: npts=2000 nobs=10097 nparams=6063 (+intr 10) | final_stage success=True status=2 nfev=91/800 cap_hit=False all_stages_success=True | data_cost 8617.349->8582.439 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=10 cap=60: success=True status=2 nfev=3 cost 8617.349->8613.941 obs_med 0.6122->0.6110 obs_rms 1.7718->1.7715 k=[-0.00092,+0.00132] fr=[1.00000,1.00000] t=0.04s jac_fd=4.296391565656139e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6053 cap=150: success=True status=2 nfev=4 cost 8613.941->8610.917 obs_med 0.6110->0.6119 obs_rms 1.7715->1.7713 k=[-0.00092,+0.00132] fr=[1.00000,1.00000] t=0.08s jac_fd=
+      [S3_joint_all] active=all n=6063 cap=800: success=True status=2 nfev=91 cost 8610.917->8582.439 obs_med 0.6119->0.6114 obs_rms 1.7713->1.7697 k=[-0.01146,+0.01423] fr=[1.00000,1.00000] t=1.65s jac_fd=
+      final reproj obs med=0.6114 rms=1.7697 p90=1.6236px | track_rms med=0.7208 rms=1.7751px (before: obs rms=1.7718, track rms=1.7771) | minDepth=0.6651 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.01146 med=+0.00328 max=+0.01423 max|k|=0.01423 bound_hits=0 | f_ratio=[1.00000,1.00000] bound_hits=0 | corner_scale=[0.9949,1.0067]
+      k per node: another_et_another_et001.png=+0.01423, another_et_another_et002.png=+0.00717, another_et_another_et003.png=+0.00932, another_et_another_et004.png=-0.00248, another_et_another_et005.png=+0.00983, another_et_another_et006.png=+0.00340, another_et_another_et007.png=-0.00372, another_et_another_et008.png=+0.00316, another_et_another_et009.png=-0.00805, another_et_another_et010.png=-0.01146
+      f_ratio per node: another_et_another_et001.png=1.00000, another_et_another_et002.png=1.00000, another_et_another_et003.png=1.00000, another_et_another_et004.png=1.00000, another_et_another_et005.png=1.00000, another_et_another_et006.png=1.00000, another_et_another_et007.png=1.00000, another_et_another_et008.png=1.00000, another_et_another_et009.png=1.00000, another_et_another_et010.png=1.00000
+    comp1: npts=2000 nobs=8691 nparams=6056 (+intr 9) | final_stage success=True status=2 nfev=650/800 cap_hit=False all_stages_success=True | data_cost 11506.093->11085.371 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=9 cap=60: success=True status=2 nfev=3 cost 11506.093->11495.999 obs_med 0.5322->0.5296 obs_rms 2.5183->2.5176 k=[-0.00329,+0.00049] fr=[1.00000,1.00000] t=0.03s jac_fd=3.955882193520794e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6047 cap=150: success=True status=2 nfev=5 cost 11495.999->11486.392 obs_med 0.5296->0.5293 obs_rms 2.5176->2.5172 k=[-0.00329,+0.00049] fr=[1.00000,1.00000] t=0.08s jac_fd=
+      [S3_joint_all] active=all n=6056 cap=800: success=True status=2 nfev=650 cost 11486.392->11085.371 obs_med 0.5293->0.4685 obs_rms 2.5172->2.4918 k=[-0.09630,-0.06857] fr=[1.00000,1.00000] t=9.81s jac_fd=
+      final reproj obs med=0.4685 rms=2.4918 p90=1.6386px | track_rms med=0.5362 rms=2.3958px (before: obs rms=2.5183, track rms=2.4214) | minDepth=0.9969 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.09630 med=-0.08351 max=-0.06857 max|k|=0.09630 bound_hits=0 | f_ratio=[1.00000,1.00000] bound_hits=0 | corner_scale=[0.9700,0.9793]
+      k per node: et_et000.png=-0.08030, et_et001.png=-0.09073, et_et002.png=-0.06857, et_et003.png=-0.07413, et_et004.png=-0.08351, et_et005.png=-0.09630, et_et006.png=-0.07605, et_et007.png=-0.08390, et_et008.png=-0.08467
+      f_ratio per node: et_et000.png=1.00000, et_et001.png=1.00000, et_et002.png=1.00000, et_et003.png=1.00000, et_et004.png=1.00000, et_et005.png=1.00000, et_et006.png=1.00000, et_et007.png=1.00000, et_et008.png=1.00000
+    EVAL staged_per_image_k: absMed=0.0330 absRMS=0.0466 relMed=0.750% relRMS=1.100% | score=40.0000% mAA=25.0000% cluster=100.0% (A=13/52)
+      [another_ET] absMed=0.0282 relMed=0.718% relRMS=0.923% Horn mAA=0.35714285714285715 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 5, '0.02': 6, '0.04': 7}
+      [ET] absMed=0.0370 relMed=0.840% relRMS=1.269% Horn mAA=0.125 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5}
+      global rotation err med=0.330 deg | edge world-dir err med=0.700 deg p90=1.686 deg | time=11.87s
+
+  --- staged_fk_scaled_uncentered: V2/3 ablation: staged per-image f+k in uncentered linear radial basis (s=f/f0, q=s*k, r^2 not centered) ---
+    comp0: npts=2000 nobs=10097 nparams=6073 (+intr 20) | final_stage success=True status=2 nfev=52/800 cap_hit=False all_stages_success=True | data_cost 8617.349->8564.214 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=20 cap=60: success=True status=2 nfev=4 cost 8617.349->8598.341 obs_med 0.6122->0.6116 obs_rms 1.7718->1.7706 k=[-0.00786,+0.00738] fr=[0.99877,1.00142] t=0.05s jac_fd=4.516812139008146e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6053 cap=150: success=True status=2 nfev=5 cost 8598.341->8588.080 obs_med 0.6116->0.6114 obs_rms 1.7706->1.7700 k=[-0.00786,+0.00738] fr=[0.99877,1.00142] t=0.11s jac_fd=
+      [S3_joint_all] active=all n=6073 cap=800: success=True status=2 nfev=52 cost 8588.080->8564.214 obs_med 0.6114->0.6119 obs_rms 1.7700->1.7677 k=[-0.02158,+0.01743] fr=[0.99531,1.00374] t=1.10s jac_fd=
+      final reproj obs med=0.6119 rms=1.7677 p90=1.6190px | track_rms med=0.7218 rms=1.7733px (before: obs rms=1.7718, track rms=1.7771) | minDepth=0.6613 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.02158 med=+0.00317 max=+0.01743 max|k|=0.02158 bound_hits=0 | f_ratio=[0.99531,1.00374] bound_hits=0 | corner_scale=[0.9905,1.0077]
+      k per node: another_et_another_et001.png=+0.01587, another_et_another_et002.png=+0.00333, another_et_another_et003.png=+0.01743, another_et_another_et004.png=-0.00538, another_et_another_et005.png=+0.00942, another_et_another_et006.png=+0.00300, another_et_another_et007.png=-0.00232, another_et_another_et008.png=+0.00392, another_et_another_et009.png=-0.00897, another_et_another_et010.png=-0.02158
+      f_ratio per node: another_et_another_et001.png=0.99721, another_et_another_et002.png=0.99957, another_et_another_et003.png=0.99531, another_et_another_et004.png=0.99977, another_et_another_et005.png=0.99818, another_et_another_et006.png=0.99835, another_et_another_et007.png=0.99690, another_et_another_et008.png=1.00076, another_et_another_et009.png=1.00047, another_et_another_et010.png=1.00374
+    comp1: npts=2000 nobs=8691 nparams=6065 (+intr 18) | final_stage success=True status=2 nfev=494/800 cap_hit=False all_stages_success=True | data_cost 11506.093->10869.907 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=18 cap=60: success=True status=2 nfev=4 cost 11506.093->11431.745 obs_med 0.5322->0.5262 obs_rms 2.5183->2.5119 k=[-0.02314,+0.00298] fr=[0.99964,1.00336] t=0.05s jac_fd=4.0898649205151385e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6047 cap=150: success=True status=2 nfev=21 cost 11431.745->11381.770 obs_med 0.5262->0.5185 obs_rms 2.5119->2.5106 k=[-0.02314,+0.00298] fr=[0.99964,1.00336] t=0.37s jac_fd=
+      [S3_joint_all] active=all n=6065 cap=800: success=True status=2 nfev=494 cost 11381.770->10869.907 obs_med 0.5185->0.4319 obs_rms 2.5106->2.4739 k=[-0.12400,-0.09672] fr=[0.96973,0.98433] t=9.45s jac_fd=
+      final reproj obs med=0.4319 rms=2.4739 p90=1.5942px | track_rms med=0.4977 rms=2.3784px (before: obs rms=2.5183, track rms=2.4214) | minDepth=0.9977 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.12400 med=-0.10120 max=-0.09672 max|k|=0.12400 bound_hits=0 | f_ratio=[0.96973,0.98433] bound_hits=0 | corner_scale=[0.9600,0.9687]
+      k per node: et_et000.png=-0.09974, et_et001.png=-0.11764, et_et002.png=-0.10087, et_et003.png=-0.09672, et_et004.png=-0.11245, et_et005.png=-0.12400, et_et006.png=-0.09957, et_et007.png=-0.10120, et_et008.png=-0.12189
+      f_ratio per node: et_et000.png=0.97351, et_et001.png=0.97282, et_et002.png=0.96973, et_et003.png=0.97580, et_et004.png=0.98320, et_et005.png=0.98258, et_et006.png=0.97431, et_et007.png=0.96986, et_et008.png=0.98433
+    EVAL staged_fk_scaled_uncentered: absMed=0.0270 absRMS=0.0394 relMed=0.661% relRMS=0.947% | score=51.4286% mAA=34.6154% cluster=100.0% (A=18/52)
+      [another_ET] absMed=0.0325 relMed=0.828% relRMS=0.950% Horn mAA=0.32142857142857145 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+      [ET] absMed=0.0270 relMed=0.613% relRMS=0.943% Horn mAA=0.375 hits={'0.002': 2, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+      global rotation err med=0.364 deg | edge world-dir err med=0.563 deg p90=1.373 deg | time=11.34s
+
+  --- sharedk_perimage_f: V2 sharing: one shared k per component/resolution group + per-image f, staged ---
+    comp0: npts=2000 nobs=10097 nparams=6064 (+intr 11) | final_stage success=True status=2 nfev=212/800 cap_hit=False all_stages_success=True | data_cost 8617.349->8602.064 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=11 cap=60: success=True status=2 nfev=3 cost 8617.349->8614.639 obs_med 0.6122->0.6148 obs_rms 1.7718->1.7719 k=[+0.00140,+0.00140] fr=[0.99967,0.99994] t=0.04s jac_fd=3.990100155779153e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6053 cap=150: success=True status=2 nfev=4 cost 8614.639->8612.560 obs_med 0.6148->0.6134 obs_rms 1.7719->1.7716 k=[+0.00140,+0.00140] fr=[0.99967,0.99994] t=0.08s jac_fd=
+      [S3_joint_all] active=all n=6064 cap=800: success=True status=2 nfev=212 cost 8612.560->8602.064 obs_med 0.6134->0.6121 obs_rms 1.7716->1.7708 k=[+0.00557,+0.00557] fr=[0.99665,1.00115] t=3.76s jac_fd=
+      final reproj obs med=0.6121 rms=1.7708 p90=1.6225px | track_rms med=0.7251 rms=1.7762px (before: obs rms=1.7718, track rms=1.7771) | minDepth=0.6627 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      shared k=+0.005565 | max|k|=0.00557 k_bound_hits=0 | f_ratio=[0.99665,1.00115] bound_hits=0 | corner_scale=[1.0024,1.0026]
+      f_ratio per node: another_et_another_et001.png=0.99924, another_et_another_et002.png=0.99977, another_et_another_et003.png=0.99876, another_et_another_et004.png=0.99861, another_et_another_et005.png=0.99898, another_et_another_et006.png=0.99859, another_et_another_et007.png=0.99665, another_et_another_et008.png=1.00080, another_et_another_et009.png=1.00115, another_et_another_et010.png=1.00078
+    comp1: npts=2000 nobs=8691 nparams=6057 (+intr 10) | final_stage success=False status=0 nfev=800/800 cap_hit=True all_stages_success=False | data_cost 11506.093->10892.830 | ok_ba_converged=False
+      [S1_intrinsics_only] active=intr n=10 cap=60: success=True status=2 nfev=4 cost 11506.093->11464.273 obs_med 0.5322->0.5270 obs_rms 2.5183->2.5149 k=[-0.00918,-0.00918] fr=[1.00091,1.00135] t=0.04s jac_fd=4.120967904653823e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6047 cap=150: success=True status=2 nfev=5 cost 11464.273->11427.848 obs_med 0.5270->0.5208 obs_rms 2.5149->2.5140 k=[-0.00918,-0.00918] fr=[1.00091,1.00135] t=0.11s jac_fd=
+      [S3_joint_all] active=all n=6057 cap=800: success=False status=0 nfev=800 cost 11427.848->10892.830 obs_med 0.5208->0.4340 obs_rms 2.5140->2.4781 k=[-0.10651,-0.10651] fr=[0.96632,0.97880] t=12.84s jac_fd=
+      final reproj obs med=0.4340 rms=2.4781 p90=1.5897px | track_rms med=0.5010 rms=2.3824px (before: obs rms=2.5183, track rms=2.4214) | minDepth=0.9961 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      shared k=-0.106510 | max|k|=0.10651 k_bound_hits=0 | f_ratio=[0.96632,0.97880] bound_hits=0 | corner_scale=[0.9652,0.9662]
+      f_ratio per node: et_et000.png=0.97201, et_et001.png=0.96837, et_et002.png=0.96632, et_et003.png=0.97664, et_et004.png=0.97856, et_et005.png=0.97712, et_et006.png=0.97279, et_et007.png=0.96750, et_et008.png=0.97880
+    EVAL sharedk_perimage_f: absMed=0.0308 absRMS=0.0385 relMed=0.754% relRMS=0.935% | score=47.0588% mAA=30.7692% cluster=100.0% (A=16/52)
+      [another_ET] absMed=0.0351 relMed=0.896% relRMS=1.007% Horn mAA=0.2857142857142857 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 7}
+      [ET] absMed=0.0308 relMed=0.699% relRMS=0.849% Horn mAA=0.3333333333333333 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 6, '0.04': 7}
+      global rotation err med=0.374 deg | edge world-dir err med=0.618 deg p90=1.487 deg | time=17.08s
+
+  --- staged_fk_scaled_reg20: V2 regularization: primary sqc + weak L2 penalty w_k=w_s=20 px on deviations of k and s=f/f0 from component mean ---
+    comp0: npts=2000 nobs=10097 nparams=6073 (+intr 20) | final_stage success=True status=2 nfev=92/800 cap_hit=False all_stages_success=True | data_cost 8617.349->8563.981 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=20 cap=60: success=True status=2 nfev=4 cost 8617.349->8598.342 obs_med 0.6122->0.6116 obs_rms 1.7718->1.7706 k=[-0.00776,+0.00736] fr=[0.99877,1.00141] t=0.05s jac_fd=3.8866815507371715e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6053 cap=150: success=True status=2 nfev=5 cost 8598.342->8588.121 obs_med 0.6116->0.6114 obs_rms 1.7706->1.7700 k=[-0.00776,+0.00736] fr=[0.99877,1.00141] t=0.11s jac_fd=
+      [S3_joint_all] active=all n=6073 cap=800: success=True status=2 nfev=92 cost 8588.121->8563.981 obs_med 0.6114->0.6123 obs_rms 1.7700->1.7676 k=[-0.02033,+0.01740] fr=[0.99529,1.00360] t=1.79s jac_fd=
+      final reproj obs med=0.6123 rms=1.7676 p90=1.6185px | track_rms med=0.7212 rms=1.7732px (before: obs rms=1.7718, track rms=1.7771) | minDepth=0.6613 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.02033 med=+0.00319 max=+0.01740 max|k|=0.02033 bound_hits=0 | f_ratio=[0.99529,1.00360] bound_hits=0 | corner_scale=[0.9911,1.0077]
+      k per node: another_et_another_et001.png=+0.01584, another_et_another_et002.png=+0.00332, another_et_another_et003.png=+0.01740, another_et_another_et004.png=-0.00541, another_et_another_et005.png=+0.00940, another_et_another_et006.png=+0.00306, another_et_another_et007.png=-0.00236, another_et_another_et008.png=+0.00428, another_et_another_et009.png=-0.00846, another_et_another_et010.png=-0.02033
+      f_ratio per node: another_et_another_et001.png=0.99717, another_et_another_et002.png=0.99957, another_et_another_et003.png=0.99529, another_et_another_et004.png=0.99974, another_et_another_et005.png=0.99814, another_et_another_et006.png=0.99825, another_et_another_et007.png=0.99660, another_et_another_et008.png=1.00086, another_et_another_et009.png=1.00038, another_et_another_et010.png=1.00360
+    comp1: npts=2000 nobs=8691 nparams=6065 (+intr 18) | final_stage success=True status=2 nfev=513/800 cap_hit=False all_stages_success=True | data_cost 11506.093->10863.355 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=18 cap=60: success=True status=2 nfev=4 cost 11506.093->11431.746 obs_med 0.5322->0.5262 obs_rms 2.5183->2.5119 k=[-0.02309,+0.00294] fr=[0.99964,1.00335] t=0.05s jac_fd=3.839800256225585e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6047 cap=150: success=True status=2 nfev=21 cost 11431.746->11381.873 obs_med 0.5262->0.5186 obs_rms 2.5119->2.5106 k=[-0.02309,+0.00294] fr=[0.99964,1.00335] t=0.38s jac_fd=
+      [S3_joint_all] active=all n=6065 cap=800: success=True status=2 nfev=513 cost 11381.873->10863.355 obs_med 0.5186->0.4316 obs_rms 2.5106->2.4734 k=[-0.12491,-0.09861] fr=[0.96771,0.98249] t=10.06s jac_fd=
+      final reproj obs med=0.4316 rms=2.4734 p90=1.5914px | track_rms med=0.4982 rms=2.3778px (before: obs rms=2.5183, track rms=2.4214) | minDepth=0.9976 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.12491 med=-0.10320 max=-0.09861 max|k|=0.12491 bound_hits=0 | f_ratio=[0.96771,0.98249] bound_hits=0 | corner_scale=[0.9596,0.9680]
+      k per node: et_et000.png=-0.10158, et_et001.png=-0.11973, et_et002.png=-0.10320, et_et003.png=-0.09861, et_et004.png=-0.11376, et_et005.png=-0.12491, et_et006.png=-0.10107, et_et007.png=-0.10264, et_et008.png=-0.12287
+      f_ratio per node: et_et000.png=0.97191, et_et001.png=0.97083, et_et002.png=0.96771, et_et003.png=0.97421, et_et004.png=0.98131, et_et005.png=0.98095, et_et006.png=0.97270, et_et007.png=0.96805, et_et008.png=0.98249
+    EVAL staged_fk_scaled_reg20: absMed=0.0265 absRMS=0.0391 relMed=0.653% relRMS=0.941% | score=51.4286% mAA=34.6154% cluster=100.0% (A=18/52)
+      [another_ET] absMed=0.0331 relMed=0.843% relRMS=0.952% Horn mAA=0.32142857142857145 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+      [ET] absMed=0.0265 relMed=0.602% relRMS=0.928% Horn mAA=0.375 hits={'0.002': 1, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+      global rotation err med=0.363 deg | edge world-dir err med=0.559 deg p90=1.364 deg | time=12.67s
+
+  --- staged_fk_scaled_uncentered_cold_fixedR: V3 initialization: staged per-image f+k in uncentered linear basis (sq) cold-started from pinhole BA_fixedR (C,X,RA rotations; k=0) ---
+    comp0: npts=2000 nobs=10097 nparams=6073 (+intr 20) | final_stage success=True status=2 nfev=165/800 cap_hit=False all_stages_success=True | data_cost 23304.222->8562.594 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=20 cap=60: success=True status=2 nfev=4 cost 23304.222->22885.108 obs_med 0.9884->1.0246 obs_rms 2.7306->2.7057 k=[-0.06535,+0.01147] fr=[0.99651,1.01538] t=0.05s jac_fd=4.144497639223088e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6053 cap=150: success=True status=2 nfev=16 cost 22885.108->8767.227 obs_med 1.0246->0.6351 obs_rms 2.7057->1.7764 k=[-0.06535,+0.01147] fr=[0.99651,1.01538] t=0.54s jac_fd=
+      [S3_joint_all] active=all n=6073 cap=800: success=True status=2 nfev=165 cost 8767.227->8562.594 obs_med 0.6351->0.6107 obs_rms 1.7764->1.7667 k=[-0.01351,+0.01806] fr=[0.99462,1.01009] t=3.29s jac_fd=
+      final reproj obs med=0.6107 rms=1.7667 p90=1.6176px | track_rms med=0.7234 rms=1.7725px (before: obs rms=2.7306, track rms=2.8543) | minDepth=0.6561 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.01351 med=+0.00328 max=+0.01806 max|k|=0.01806 bound_hits=0 | f_ratio=[0.99462,1.01009] bound_hits=0 | corner_scale=[0.9942,1.0080]
+      k per node: another_et_another_et001.png=+0.01604, another_et_another_et002.png=+0.00339, another_et_another_et003.png=+0.01806, another_et_another_et004.png=-0.00533, another_et_another_et005.png=+0.00938, another_et_another_et006.png=+0.00318, another_et_another_et007.png=-0.00159, another_et_another_et008.png=+0.00568, another_et_another_et009.png=-0.00769, another_et_another_et010.png=-0.01351
+      f_ratio per node: another_et_another_et001.png=0.99669, another_et_another_et002.png=0.99895, another_et_another_et003.png=0.99462, another_et_another_et004.png=0.99921, another_et_another_et005.png=0.99781, another_et_another_et006.png=0.99833, another_et_another_et007.png=0.99657, another_et_another_et008.png=1.00153, another_et_another_et009.png=1.00167, another_et_another_et010.png=1.01009
+    comp1: npts=2000 nobs=8691 nparams=6065 (+intr 18) | final_stage success=True status=2 nfev=436/800 cap_hit=False all_stages_success=True | data_cost 27905.681->10864.944 | ok_ba_converged=True
+      [S1_intrinsics_only] active=intr n=18 cap=60: success=True status=2 nfev=4 cost 27905.681->27464.406 obs_med 1.5027->1.4865 obs_rms 3.3484->3.3257 k=[-0.04531,+0.02814] fr=[0.99641,1.00578] t=0.06s jac_fd=4.1186405073187335e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6047 cap=150: success=True status=2 nfev=18 cost 27464.406->11786.503 obs_med 1.4865->0.5971 obs_rms 3.3257->2.5293 k=[-0.04531,+0.02814] fr=[0.99641,1.00578] t=0.42s jac_fd=
+      [S3_joint_all] active=all n=6065 cap=800: success=True status=2 nfev=436 cost 11786.503->10864.944 obs_med 0.5971->0.4323 obs_rms 2.5293->2.4736 k=[-0.12391,-0.09630] fr=[0.96879,0.98343] t=8.27s jac_fd=
+      final reproj obs med=0.4323 rms=2.4736 p90=1.5943px | track_rms med=0.4969 rms=2.3780px (before: obs rms=3.3484, track rms=3.2423) | minDepth=0.9988 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.12391 med=-0.10124 max=-0.09630 max|k|=0.12391 bound_hits=0 | f_ratio=[0.96879,0.98343] bound_hits=0 | corner_scale=[0.9600,0.9688]
+      k per node: et_et000.png=-0.09951, et_et001.png=-0.11761, et_et002.png=-0.10083, et_et003.png=-0.09630, et_et004.png=-0.11230, et_et005.png=-0.12391, et_et006.png=-0.09962, et_et007.png=-0.10124, et_et008.png=-0.12177
+      f_ratio per node: et_et000.png=0.97259, et_et001.png=0.97186, et_et002.png=0.96879, et_et003.png=0.97476, et_et004.png=0.98222, et_et005.png=0.98198, et_et006.png=0.97368, et_et007.png=0.96913, et_et008.png=0.98343
+    EVAL staged_fk_scaled_uncentered_cold_fixedR: absMed=0.0271 absRMS=0.0394 relMed=0.616% relRMS=0.949% | score=49.2754% mAA=32.6923% cluster=100.0% (A=17/52)
+      [another_ET] absMed=0.0262 relMed=0.668% relRMS=0.962% Horn mAA=0.2857142857142857 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 7}
+      [ET] absMed=0.0271 relMed=0.616% relRMS=0.933% Horn mAA=0.375 hits={'0.002': 2, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+      global rotation err med=0.332 deg | edge world-dir err med=0.553 deg p90=1.406 deg | time=12.85s
+
+  --- staged_fk_scaled_centered_huber: V1/loss ablation: primary sqc with loss=huber f_scale=4px (same stages/caps) ---
+    comp0: npts=2000 nobs=10097 nparams=6073 (+intr 20) | final_stage success=True status=3 nfev=94/800 cap_hit=False all_stages_success=False | data_cost 8617.349->8600.217 | ok_ba_converged=False
+      [S1_intrinsics_only] active=intr n=20 cap=60: success=True status=2 nfev=58 cost 8617.349->8598.460 obs_med 0.6122->0.6117 obs_rms 1.7718->1.7706 k=[-0.00776,+0.00765] fr=[0.99873,1.00148] t=0.72s jac_fd=3.8866815507371715e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6053 cap=150: success=False status=0 nfev=150 cost 8598.460->8606.214 obs_med 0.6117->0.6161 obs_rms 1.7706->1.7892 k=[-0.00776,+0.00765] fr=[0.99873,1.00148] t=2.09s jac_fd=
+      [S3_joint_all] active=all n=6073 cap=800: success=True status=3 nfev=94 cost 8606.214->8600.217 obs_med 0.6161->0.6162 obs_rms 1.7892->1.7889 k=[-0.01252,+0.01092] fr=[0.99792,1.00235] t=1.39s jac_fd=
+      final reproj obs med=0.6162 rms=1.7889 p90=1.6349px | track_rms med=0.7225 rms=1.7964px (before: obs rms=1.7718, track rms=1.7771) | minDepth=0.6630 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.01252 med=+0.00014 max=+0.01092 max|k|=0.01252 bound_hits=0 | f_ratio=[0.99792,1.00235] bound_hits=0 | corner_scale=[0.9945,1.0051]
+      k per node: another_et_another_et001.png=+0.01092, another_et_another_et002.png=-0.00003, another_et_another_et003.png=+0.00986, another_et_another_et004.png=-0.00439, another_et_another_et005.png=+0.00564, another_et_another_et006.png=+0.00031, another_et_another_et007.png=-0.00079, another_et_another_et008.png=+0.00060, another_et_another_et009.png=-0.00477, another_et_another_et010.png=-0.01252
+      f_ratio per node: another_et_another_et001.png=0.99835, another_et_another_et002.png=1.00015, another_et_another_et003.png=0.99792, another_et_another_et004.png=1.00084, another_et_another_et005.png=0.99880, another_et_another_et006.png=0.99990, another_et_another_et007.png=0.99997, another_et_another_et008.png=1.00000, another_et_another_et009.png=1.00088, another_et_another_et010.png=1.00235
+    comp1: npts=2000 nobs=8691 nparams=6065 (+intr 18) | final_stage success=False status=0 nfev=800/800 cap_hit=True all_stages_success=False | data_cost 11506.093->11353.683 | ok_ba_converged=False
+      [S1_intrinsics_only] active=intr n=18 cap=60: success=False status=0 nfev=60 cost 11506.093->11432.053 obs_med 0.5322->0.5271 obs_rms 2.5183->2.5118 k=[-0.02287,+0.00285] fr=[0.99967,1.00334] t=0.63s jac_fd=3.839800256225585e-09
+      [S2_pose_points_fixed_intrinsics] active=pose n=6047 cap=150: success=False status=0 nfev=150 cost 11432.053->11414.568 obs_med 0.5271->0.5235 obs_rms 2.5118->2.5608 k=[-0.02287,+0.00285] fr=[0.99967,1.00334] t=1.84s jac_fd=
+      [S3_joint_all] active=all n=6065 cap=800: success=False status=0 nfev=800 cost 11414.568->11353.683 obs_med 0.5235->0.5146 obs_rms 2.5608->2.5557 k=[-0.03944,-0.00033] fr=[1.00005,1.00561] t=10.28s jac_fd=
+      final reproj obs med=0.5146 rms=2.5557 p90=1.6915px | track_rms med=0.6037 rms=2.4663px (before: obs rms=2.5183, track rms=2.4214) | minDepth=1.0096 | gauge_err=0.0e+00 root_err=0.0e+00 rootrot=0.0e+00
+      k stats: min=-0.03944 med=-0.02040 max=-0.00033 max|k|=0.03944 bound_hits=0 | f_ratio=[1.00005,1.00561] bound_hits=0 | corner_scale=[0.9878,0.9999]
+      k per node: et_et000.png=-0.01324, et_et001.png=-0.00744, et_et002.png=-0.00033, et_et003.png=-0.02264, et_et004.png=-0.03832, et_et005.png=-0.03944, et_et006.png=-0.01650, et_et007.png=-0.02040, et_et008.png=-0.02586
+      f_ratio per node: et_et000.png=1.00156, et_et001.png=1.00081, et_et002.png=1.00005, et_et003.png=1.00317, et_et004.png=1.00561, et_et005.png=1.00480, et_et006.png=1.00227, et_et007.png=1.00267, et_et008.png=1.00260
+    EVAL staged_fk_scaled_centered_huber: absMed=0.0302 absRMS=0.0488 relMed=0.769% relRMS=1.154% | score=34.9206% mAA=21.1538% cluster=100.0% (A=11/52)
+      [another_ET] absMed=0.0280 relMed=0.714% relRMS=0.979% Horn mAA=0.2857142857142857 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 6, '0.04': 7}
+      [ET] absMed=0.0357 relMed=0.810% relRMS=1.322% Horn mAA=0.125 hits={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5}
+      global rotation err med=0.304 deg | edge world-dir err med=0.629 deg p90=1.740 deg | time=17.15s
+
+[5] Pre-registered criteria check (vs reproduced EXP-035 pinhole jointR and EXP-036 main; COLMAP refs from log)
+  [staged_fk_scaled_centered] (primary): ba_converged=True center_ok=True (no_worse_035=True no_worse_036main=True any10%=True scene_guard=True) metric_ok=True -> positive=True partial=False verdict=positive
+    center vs pinhole: absMed +13.60% absRMS +20.34% relMed +16.69% relRMS +18.86% | vs EXP-036 main: absMed +19.52% absRMS +15.70% relMed +12.86% relRMS +14.10%
+    [another_ET] relMed ratio vs pinhole=1.182 absMed ratio=1.182 significant20%=False
+    [ET] relMed ratio vs pinhole=0.746 absMed ratio=0.746 significant20%=True
+    metric: score=51.4286% mAA=34.6154% cluster=100.0% A=[18, 52] | vs EXP-036 main +11.4286/+9.6154 pp | vs COLMAP pinhole +9.0086/+7.6954 pp | gap to simple-radial 10.51/10.25 pp
+  [staged_per_image_k] (secondary_v1_staging): ba_converged=True center_ok=False (no_worse_035=False no_worse_036main=False any10%=False scene_guard=False) metric_ok=False -> positive=False partial=True verdict=partial
+    center vs pinhole: absMed -7.84% absRMS +5.10% relMed +3.97% relRMS +5.16% | vs EXP-036 main: absMed -0.45% absRMS -0.42% relMed -0.45% relRMS -0.39%
+    [another_ET] relMed ratio vs pinhole=1.006 absMed ratio=1.006 significant20%=False
+    [ET] relMed ratio vs pinhole=1.042 absMed ratio=1.042 significant20%=False
+    metric: score=40.0000% mAA=25.0000% cluster=100.0% A=[13, 52] | vs EXP-036 main +0.0000/+0.0000 pp | vs COLMAP pinhole -2.4200/-1.9200 pp | gap to simple-radial 21.94/19.87 pp
+  [staged_fk_scaled_uncentered] (secondary_ablation_uncentered): ba_converged=True center_ok=True (no_worse_035=True no_worse_036main=True any10%=True scene_guard=True) metric_ok=True -> positive=True partial=False verdict=positive
+    center vs pinhole: absMed +11.80% absRMS +19.84% relMed +15.27% relRMS +18.41% | vs EXP-036 main: absMed +17.84% absRMS +15.17% relMed +11.37% relRMS +13.63%
+    [another_ET] relMed ratio vs pinhole=1.160 absMed ratio=1.160 significant20%=False
+    [ET] relMed ratio vs pinhole=0.761 absMed ratio=0.761 significant20%=True
+    metric: score=51.4286% mAA=34.6154% cluster=100.0% A=[18, 52] | vs EXP-036 main +11.4286/+9.6154 pp | vs COLMAP pinhole +9.0086/+7.6954 pp | gap to simple-radial 10.51/10.25 pp
+  [sharedk_perimage_f] (secondary_v2_sharing): ba_converged=False center_ok=False (no_worse_035=False no_worse_036main=False any10%=True scene_guard=False) metric_ok=True -> positive=False partial=False verdict=negative
+    center vs pinhole: absMed -0.51% absRMS +21.53% relMed +3.46% relRMS +19.39% | vs EXP-036 main: absMed +6.38% absRMS +16.96% relMed -0.98% relRMS +14.66%
+    [another_ET] relMed ratio vs pinhole=1.255 absMed ratio=1.255 significant20%=False
+    [ET] relMed ratio vs pinhole=0.867 absMed ratio=0.867 significant20%=False
+    metric: score=47.0588% mAA=30.7692% cluster=100.0% A=[16, 52] | vs EXP-036 main +7.0588/+5.7692 pp | vs COLMAP pinhole +4.6388/+3.8492 pp | gap to simple-radial 14.88/14.10 pp
+  [staged_fk_scaled_reg20] (secondary_v2_reg): ba_converged=True center_ok=True (no_worse_035=True no_worse_036main=True any10%=True scene_guard=True) metric_ok=True -> positive=True partial=False verdict=positive
+    center vs pinhole: absMed +13.39% absRMS +20.43% relMed +16.31% relRMS +18.93% | vs EXP-036 main: absMed +19.33% absRMS +15.80% relMed +12.46% relRMS +14.18%
+    [another_ET] relMed ratio vs pinhole=1.181 absMed ratio=1.181 significant20%=False
+    [ET] relMed ratio vs pinhole=0.747 absMed ratio=0.747 significant20%=True
+    metric: score=51.4286% mAA=34.6154% cluster=100.0% A=[18, 52] | vs EXP-036 main +11.4286/+9.6154 pp | vs COLMAP pinhole +9.0086/+7.6954 pp | gap to simple-radial 10.51/10.25 pp
+  [staged_fk_scaled_uncentered_cold_fixedR] (secondary_v3_init): ba_converged=True center_ok=True (no_worse_035=True no_worse_036main=True any10%=True scene_guard=True) metric_ok=True -> positive=True partial=False verdict=positive
+    center vs pinhole: absMed +11.45% absRMS +19.79% relMed +21.15% relRMS +18.25% | vs EXP-036 main: absMed +17.52% absRMS +15.12% relMed +17.52% relRMS +13.47%
+    [another_ET] relMed ratio vs pinhole=0.937 absMed ratio=0.937 significant20%=False
+    [ET] relMed ratio vs pinhole=0.764 absMed ratio=0.764 significant20%=True
+    metric: score=49.2754% mAA=32.6923% cluster=100.0% A=[17, 52] | vs EXP-036 main +9.2754/+7.6923 pp | vs COLMAP pinhole +6.8554/+5.7723 pp | gap to simple-radial 12.66/12.18 pp
+  [staged_fk_scaled_centered_huber] (secondary_loss_ablation): ba_converged=False center_ok=False (no_worse_035=True no_worse_036main=False any10%=False scene_guard=False) metric_ok=False -> positive=False partial=False verdict=negative
+    center vs pinhole: absMed +1.44% absRMS +0.55% relMed +1.44% relRMS +0.52% | vs EXP-036 main: absMed +8.20% absRMS -5.24% relMed -3.09% relRMS -5.31%
+    [another_ET] relMed ratio vs pinhole=1.001 absMed ratio=1.001 significant20%=False
+    [ET] relMed ratio vs pinhole=1.006 absMed ratio=1.006 significant20%=False
+    metric: score=34.9206% mAA=21.1538% cluster=100.0% A=[11, 52] | vs EXP-036 main -5.0794/-3.8462 pp | vs COLMAP pinhole -7.4994/-5.7662 pp | gap to simple-radial 27.02/23.72 pp
+  overall_verdict (PRIMARY=staged_fk_scaled_centered) = positive; secondary_positive_with_sanity=['staged_fk_scaled_uncentered', 'staged_fk_scaled_reg20', 'staged_fk_scaled_uncentered_cold_fixedR']
+
+[6] Resources / cleanup / integrity
+  total wall=102.91s; timings: sanity_static_s=0.187s, setup_and_reproduce_s=4.047s, model_sanity_real_s=0.204s, coupling_diag_s=1.245s, exp036_main_reproduction_s=2.033s, variant_staged_fk_scaled_centered_s=11.884s, variant_staged_per_image_k_s=11.874s, variant_staged_fk_scaled_uncentered_s=11.339s, variant_sharedk_perimage_f_s=17.082s, variant_staged_fk_scaled_reg20_s=12.668s, variant_staged_fk_scaled_uncentered_cold_fixedR_s=12.849s, variant_staged_fk_scaled_centered_huber_s=17.147s, cleanup_s=0.000s
+  resources: {"wall_s": 102.91041789999872, "n_samples": 951, "proc_cpu_percent_mean": 99.698738170347, "proc_cpu_percent_max": 129.0, "sys_cpu_percent_mean": 15.201892744479496, "sys_cpu_percent_max": 42.5, "rss_max_mb": 159.50390625, "rss_mean_mb": 148.3105283911672, "peak_wset_max_mb": 160.81640625, "cpu_user_s": 93.8125, "cpu_system_s": 8.9375}
+  cleanup: removed_files=['work/experiments/EXP-037_tmp/gt_ETs.csv', 'work/experiments/EXP-037_tmp/th_ETs.csv'] removed_bytes=5559 tmp_dir_removed=True
+  integrity protected: files before=150 after=150 all_unchanged=True added=[] removed=[] changed=[]
+  integrity all targets (incl. EXP-033..036 artifacts and __pycache__): files before=189 after=189 all_unchanged=True added=[] removed=[] changed=[]
+  EXPERIMENT_LOG untouched by script: True
+
+[7] Done. Results JSON: work/experiments/EXP-037_results.json

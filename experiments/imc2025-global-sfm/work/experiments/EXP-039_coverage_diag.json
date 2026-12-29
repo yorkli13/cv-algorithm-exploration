@@ -1,0 +1,171 @@
+{
+ "note": "GT-free post-hoc coverage diagnostic of EXP-039 track selections (observation counts per camera and image-pair coverage); written after the clean run, not part of pre-registered criteria.",
+ "components": {
+  "comp0": {
+   "nodes": [
+    "another_et_another_et001.png",
+    "another_et_another_et002.png",
+    "another_et_another_et003.png",
+    "another_et_another_et004.png",
+    "another_et_another_et005.png",
+    "another_et_another_et006.png",
+    "another_et_another_et007.png",
+    "another_et_another_et008.png",
+    "another_et_another_et009.png",
+    "another_et_another_et010.png"
+   ],
+   "modes": {
+    "baseline_top2000": {
+     "n_tracks": 2000,
+     "n_obs": 10097,
+     "obs_per_camera": {
+      "another_et_another_et001.png": 1405,
+      "another_et_another_et002.png": 1585,
+      "another_et_another_et003.png": 1215,
+      "another_et_another_et004.png": 1467,
+      "another_et_another_et005.png": 1448,
+      "another_et_another_et006.png": 1195,
+      "another_et_another_et007.png": 876,
+      "another_et_another_et008.png": 496,
+      "another_et_another_et009.png": 249,
+      "another_et_another_et010.png": 161
+     },
+     "obs_per_camera_min": 161,
+     "obs_per_camera_median": 1205.0,
+     "obs_per_camera_max": 1585,
+     "n_cameras_zero_obs": 0,
+     "n_image_pairs_with_any_track": 45,
+     "n_possible_pairs": 45,
+     "n_pairs_count_lt5": 3
+    },
+    "quality_top2000": {
+     "n_tracks": 2000,
+     "n_obs": 8338,
+     "obs_per_camera": {
+      "another_et_another_et001.png": 1045,
+      "another_et_another_et002.png": 1337,
+      "another_et_another_et003.png": 1088,
+      "another_et_another_et004.png": 1352,
+      "another_et_another_et005.png": 1220,
+      "another_et_another_et006.png": 907,
+      "another_et_another_et007.png": 687,
+      "another_et_another_et008.png": 303,
+      "another_et_another_et009.png": 210,
+      "another_et_another_et010.png": 189
+     },
+     "obs_per_camera_min": 189,
+     "obs_per_camera_median": 976.0,
+     "obs_per_camera_max": 1352,
+     "n_cameras_zero_obs": 0,
+     "n_image_pairs_with_any_track": 33,
+     "n_possible_pairs": 45,
+     "n_pairs_count_lt5": 6
+    },
+    "quality_all": {
+     "n_tracks": 2228,
+     "n_obs": 9022,
+     "obs_per_camera": {
+      "another_et_another_et001.png": 1234,
+      "another_et_another_et002.png": 1496,
+      "another_et_another_et003.png": 1113,
+      "another_et_another_et004.png": 1413,
+      "another_et_another_et005.png": 1354,
+      "another_et_another_et006.png": 953,
+      "another_et_another_et007.png": 757,
+      "another_et_another_et008.png": 303,
+      "another_et_another_et009.png": 210,
+      "another_et_another_et010.png": 189
+     },
+     "obs_per_camera_min": 189,
+     "obs_per_camera_median": 1033.0,
+     "obs_per_camera_max": 1496,
+     "n_cameras_zero_obs": 0,
+     "n_image_pairs_with_any_track": 33,
+     "n_possible_pairs": 45,
+     "n_pairs_count_lt5": 6
+    }
+   }
+  },
+  "comp1": {
+   "nodes": [
+    "et_et000.png",
+    "et_et001.png",
+    "et_et002.png",
+    "et_et003.png",
+    "et_et004.png",
+    "et_et005.png",
+    "et_et006.png",
+    "et_et007.png",
+    "et_et008.png"
+   ],
+   "modes": {
+    "baseline_top2000": {
+     "n_tracks": 2000,
+     "n_obs": 8691,
+     "obs_per_camera": {
+      "et_et000.png": 832,
+      "et_et001.png": 1095,
+      "et_et002.png": 1072,
+      "et_et003.png": 539,
+      "et_et004.png": 709,
+      "et_et005.png": 1089,
+      "et_et006.png": 1224,
+      "et_et007.png": 1164,
+      "et_et008.png": 967
+     },
+     "obs_per_camera_min": 539,
+     "obs_per_camera_median": 1072.0,
+     "obs_per_camera_max": 1224,
+     "n_cameras_zero_obs": 0,
+     "n_image_pairs_with_any_track": 36,
+     "n_possible_pairs": 36,
+     "n_pairs_count_lt5": 0
+    },
+    "quality_top2000": {
+     "n_tracks": 2000,
+     "n_obs": 6848,
+     "obs_per_camera": {
+      "et_et000.png": 96,
+      "et_et001.png": 414,
+      "et_et002.png": 472,
+      "et_et003.png": 0,
+      "et_et004.png": 182,
+      "et_et005.png": 1521,
+      "et_et006.png": 1517,
+      "et_et007.png": 1564,
+      "et_et008.png": 1082
+     },
+     "obs_per_camera_min": 0,
+     "obs_per_camera_median": 472.0,
+     "obs_per_camera_max": 1564,
+     "n_cameras_zero_obs": 1,
+     "n_image_pairs_with_any_track": 24,
+     "n_possible_pairs": 36,
+     "n_pairs_count_lt5": 0
+    },
+    "quality_all": {
+     "n_tracks": 2017,
+     "n_obs": 6899,
+     "obs_per_camera": {
+      "et_et000.png": 96,
+      "et_et001.png": 414,
+      "et_et002.png": 472,
+      "et_et003.png": 0,
+      "et_et004.png": 182,
+      "et_et005.png": 1538,
+      "et_et006.png": 1534,
+      "et_et007.png": 1581,
+      "et_et008.png": 1082
+     },
+     "obs_per_camera_min": 0,
+     "obs_per_camera_median": 472.0,
+     "obs_per_camera_max": 1581,
+     "n_cameras_zero_obs": 1,
+     "n_image_pairs_with_any_track": 24,
+     "n_possible_pairs": 36,
+     "n_pairs_count_lt5": 0
+    }
+   }
+  }
+ }
+}

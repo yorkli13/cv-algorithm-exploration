@@ -1,0 +1,174 @@
+{
+ "experiment_id": "EXP-051",
+ "title": "SBW 自实现 Global SfM vs COLMAP simple-radial 系统差距剖析（ETs，诊断实验）",
+ "created_utc": "2026-12-23T08:49:48+00:00",
+ "status": "diagnostic_not_score_chasing",
+ "goal": "Diagnose whether COLMAP simple-radial advantage over EXP-049 recommended self-implemented SBW on ETs is due to (a) true continuous camera-center/rotation accuracy, (b) intrinsics/radial parameters, (c) tracks/points/observation/reprojection differences, or (d) discrete Horn hit/triplet/threshold-boundary artifacts; provide falsifiable single-variable next directions.",
+ "data_and_scope": {
+  "dataset": "ETs",
+  "images": 22,
+  "gt_scenes": {
+   "ET": 9,
+   "another_ET": 10,
+   "outliers": 3
+  },
+  "valid_gt_scene_cameras": 19,
+  "feature_dir_readonly": "work/featureout/ETs (keypoints.h5, descriptors.h5, matches.h5, colmap_rec_aliked, colmap.db)",
+  "image_dir_readonly": "data/raw/train/ETs",
+  "labels_and_thresholds_readonly": [
+   "data/train_labels.csv",
+   "data/train_thresholds.csv"
+  ],
+  "gt_usage": "GT labels/thresholds used ONLY for official metric.py scoring, center/rotation error evaluation, Horn hit diagnostics, low-support target labels and archived-result verification. GT never enters COLMAP construction parameters, mapping, SBW weights or any method selection.",
+  "prohibited_writes": [
+   "work/featureout/ETs/**",
+   "data/**",
+   "run_local.py",
+   "third_party/**",
+   "learning/notes/**",
+   "learning/PROGRESS.md",
+   "learning/experiments/INITIAL_REVIEW.md",
+   "learning/experiments/EXPERIMENT_SESSION.md",
+   "core code"
+  ],
+  "allowed_writes": [
+   "work/experiments/EXP-051_* (script, preregistration, results, log, summary CSV, submission CSVs, report, tmp directory)",
+   "append one EXP-051 row to learning/experiments/EXPERIMENT_LOG.md after run"
+  ]
+ },
+ "questions": {
+  "Q1_real_continuous_gap": "Does COLMAP simple-radial show a real continuous camera-center / rotation advantage over SBW, how large, and on which cameras?",
+  "Q2_horn_discrete_share": "How much of the metric score/mAA gap comes from discrete Horn hit / RANSAC-triplet / threshold-boundary flips versus continuous geometry?",
+  "Q3_model_data_factors": "What is COLMAP advantage associated with: per-image f+k intrinsics (including cx/cy), track/point filtering & density, observation counts, reprojection quality, or mapping branch?",
+  "actionable_output": "Give 1-2 falsifiable, single-variable next algorithm directions; do not implement a new algorithm in EXP-051."
+ },
+ "archived_baselines": {
+  "C1_det": {
+   "csv": "EXP-041_submission_C1_v2_budget4800.csv",
+   "sha256": "4087ba46ed20111c0c688c29125e2850ab4eba1cb9704d9c186bab8f7b63a49a",
+   "score_pct": 57.53424657534247,
+   "mAA_pct": 40.38461538461539,
+   "A_over_52": [
+    21,
+    52
+   ],
+   "rel_rms_pct": 0.8717218715371483
+  },
+  "SBW_det": {
+   "csv": "EXP-048_submission_SBW_det.csv",
+   "sha256": "81271fd4a5b0bb8fa3ce8eb3bda5b97fa109f95d92f44d0bd01bb07fb6efbd33"
+  },
+  "SBW_5seed": {
+   "seeds": [
+    101,
+    202,
+    303,
+    404,
+    505
+   ],
+   "score_mean_pct": 55.048186704769684,
+   "mAA_mean_pct": 38.07692307692307,
+   "rel_rms_mean_pct": 0.793762266975703,
+   "A_mean": 19.8
+  },
+  "C1_5seed": {
+   "seeds": [
+    101,
+    202,
+    303,
+    404,
+    505
+   ],
+   "score_mean_pct": 53.01966476988893,
+   "mAA_mean_pct": 36.15384615384615,
+   "rel_rms_mean_pct": 0.813604589295357,
+   "A_mean": 18.8
+  },
+  "historical_colmap_simple_radial_reference_ranges": {
+   "EXP-023_fixed_pristine_db_3runs": {
+    "score_pct": [
+     61.33,
+     63.16,
+     61.33
+    ],
+    "mean_score_pct": 61.94,
+    "mean_mAA_pct": 44.87,
+    "clusterness_pct": 100.0
+   },
+   "EXP-025_fixed_pristine_db_2runs": {
+    "score_pct": [
+     61.33,
+     59.46
+    ],
+    "mean_score_pct": 60.4,
+    "mean_mAA_pct": 43.27
+   },
+   "EXP-027_fresh_db_ransac_mapping_3runs": {
+    "score_pct": [
+     49.28,
+     64.94,
+     61.33
+    ],
+    "mean_score_pct": 58.51,
+    "mean_mAA_pct": 41.67,
+    "clusterness_pct": 100.0,
+    "note": "low branch 49.28/32.69 occurred with 20/22 registered and ET scene zero hits; all branches reported"
+   },
+   "all_historical_simple_radial_attempts_score_range_pct": [
+    49.28,
+    64.94
+   ],
+   "expected_consistency_check": "Each valid attempt should produce finite camera params and plausible registered images/points/reprojection; metric in historical simple-radial range is corroboration, not required to match one exact random branch."
+  }
+ },
+ "evaluation_protocol": {
+  "official_metric": "third_party/metric.py::score full mode: inl_cf=0, strict_cf=-1, skip_top_thresholds=2, to_dec=3, harmonic; ETs thresholds per scene [0.002,0.005,0.008,0.01,0.02,0.04] m; beyond hits over last 4 thresholds minus 3 each; 1 hit = 1/52 = 1.9231 pp mAA; cluster via greedy best user scene (n_common, mAA).",
+  "center_error": "per-scene Umeyama similarity alignment of estimated camera centers to GT centers (EXP-034/039/048 convention); overall abs median/RMS and relative median/RMS (abs / GT scene RMS radius); per-scene and per-camera values.",
+  "rotation_error": "per-scene chordal Kabsch right-multiplication gauge alignment to GT rotations (EXP-033/039/048 convention); geodesic degrees median/RMS overall and per-camera.",
+  "common_image_set": "All comparisons use the 19 GT-scene cameras when registered; if a method/attempt misses any GT-scene camera, report both its own-estimated set and paired common-camera subset; metric always scored on the official full 22-row submission.",
+  "low_support_target_group": "EXP-049 5-run/fixed target group 6 cameras: another_et_008, another_et_009, another_et_010, et_000, et_003, et_004 (obs<=Q1 per component); also report worst cameras et004, an006, an001, et008 and all 19.",
+  "gt_free_spread": "EXP-043/044/048/049 cross_solution_spread: per component Umeyama Sim(3) align each submission centers to common reference = EXP-041 C1 deterministic CSV poses; align rotations R -> R Q^T; per-camera center spread RMS about aligned mean divided by reference scene RMS radius; rotation spread RMS geodesic from first solution. Compute SBW 5-seed and C1 5-seed (verify against EXP-049 archive) and COLMAP attempts (aligned to same C1 det reference, on cameras present in attempts).",
+  "horn_diagnostic": "EXP-047 style: recompute metric.register_by_Horn per scene/threshold; record hits by threshold, beyond hits, best triplet and transform per threshold; for each pair (each COLMAP attempt vs SBW det, and vs C1 det) list crossing cameras at beyond thresholds with Horn residual A/B, triplet A/B, transform relative scale/rotation diff, counterfactual residuals T1*u1, T1*u2 (pose only), T2*u1 (Horn only), T2*u2, submitted center displacement/rotation change, and GT abs/rel/rotation error of that camera; record triplet switch counts. 1 hit=1.9231 pp."
+ },
+ "colmap_simple_radial_protocol": {
+  "camera_model": "simple-radial (COLMAP model 2)",
+  "single_camera": false,
+  "n_cameras_expected": 22,
+  "initial_params": "[f=1.2*max(W,H), cx=W/2, cy=H/2, k=0.1] per image (no EXIF focal; h5_to_db.get_focal default prior)",
+  "db_build": "For EACH attempt create a brand-new DB under work/experiments/EXP-051_tmp/colmap_attempt{r}/ using third_party.h5_to_db.add_keypoints(db, work/featureout/ETs, data/raw/train/ETs, '', 'simple-radial', False) + add_matches + commit; never use or write work/featureout/ETs/colmap.db or colmap_rec_aliked.",
+  "ransac_verification": "pycolmap.match_exhaustive(db_path, sift_options=SiftMatchingOptions(num_threads=4)) with all other options default; record two_view_geometries nonzero pairs/inliers.",
+  "mapper_options": "pycolmap.IncrementalPipelineOptions() defaults + min_model_size=3, max_num_models=25, num_threads=4; no other changes.",
+  "attempts_preregistered": 3,
+  "attempt_order": [
+   1,
+   2,
+   3
+  ],
+  "independence": "Each attempt uses fresh DB, fresh RANSAC, fresh mapping output dir, and separate worker subprocess; no reuse of maps/poses/DB across attempts.",
+  "failure_policy": "If a worker fails (nonzero exit/C++ abort/no valid reconstruction) record failure and retry the same attempt index at most once on a brand-new DB; never tune/change parameters or select attempts by metric. All failures/retries reported. If fewer than 2 valid attempts remain, verdict is incomplete_partial with reasons; target diagnostic_complete requires at least 2 valid attempts (3 preregistered).",
+  "map_selection_primary": "run_local.py-equivalent pooling: iterate returned maps in dict order with map_selection=overwrite (later map overwrites poses of same image); registered set = union of images in returned maps; unregistered images -> outliers NaN; then apply run_local compute_graph_clusters_auto-equivalent on final DB two_view_geometries (min_modularity=0.35, min_threshold=30, max_threshold=500) to assign GT-free cluster labels to registered images; if graph clustering returns None use map membership as user scene labels. Record per-map composition.",
+  "map_selection_secondary_diagnostic": "largest single map only (max len(images), tie-break max len(points3D), then smallest map index), scored and reported beside primary; if only 1 map, identical.",
+  "extraction_reporting": "For every returned map and primary submission: map count/sizes/overlaps, registered images, R,t (cam_from_world) per image, camera intrinsics model/params f,cx,cy,k, points3D count, track lengths, observation count, per-observation reprojection residual stats (median/RMS/p90/max), point track count histogram, LM linear-solver-failure log line counts, mapping/RANSAC wall times.",
+  "no_tuning": "No parameter grid, no camera-model/shared-intrinsics/mapper change, no early stop or cherry-picking; all 3 attempts and all branches are reported."
+ },
+ "model_data_comparison_protocol": {
+  "colmap_intrinsics": "Actual final per-image f,cx,cy,k from each returned map; f/f0_prior (f0_prior=1.2*max(W,H)); distribution min/median/max/std; cx/cy fixed at W/2,H/2 or shifted (COLMAP ba_refine_principal_point default False).",
+  "sbw_intrinsics": "From archived EXP-048/049 JSON per-camera k_per_node and f_ratio vs initial featureout pinhole recon f; reconstruct absolute f_px = f_init_pinhole * f_ratio and compare with COLMAP f; cx,cy fixed prior from EXP-033 Kinfo (recon pinhole/DB prior); report k and f/f0_prior distributions.",
+  "tracks_points": "COLMAP per-attempt points3D count, track length stats, total observations, per-image observation count vs SBW 2000 tracks/component, total tracks 4000, total obs 10097+8691 (det/seed archives); no GT involvement.",
+  "reprojection": "COLMAP recomputed per-observation pixel residual (own SIMPLE_RADIAL projection) median/RMS/p90/max in each map vs SBW archived final unweighted/weighted obs RMS and track RMS."
+ },
+ "diagnostic_complete_criteria": [
+  "baseline_verification_passed: archived C1/SBW det and 5-seed CSVs sha/readback, official metric recomputation (tol 1e-6 percent), center/rotation error recomputation (tol 1e-6 m / 1e-4 deg), 5-seed mean values match archives, and 5-seed GT-free spread replays archived values (tol 1e-6).",
+  "at_least_2_valid_colmap_attempts_evaluated (3 preregistered; all attempts/branches/anomalies disclosed)",
+  "three_way_comparison_complete: SBW det/5-seed vs C1 det/5-seed vs each valid COLMAP attempt on identical image set (metric, hits, continuous centers, rotations, per-camera, worst/low-support group, spread, Horn decomposition).",
+  "model_and_data_comparison_complete: COLMAP intrinsics f/cx/cy/k, points/tracks/obs/reprojection vs SBW archived intrinsics/tracks/obs/reprojection; interpretation written.",
+  "questions_Q1_Q2_Q3_answered and 1-2 falsifiable single-variable next directions proposed.",
+  "tmp_large_files_cleaned and protected/source files sha256+mtime_ns unchanged before/after (especially all original work/featureout/ETs files).",
+  "results JSON/log/summary CSV/report written and EXPERIMENT_LOG appended by session after script."
+ ],
+ "verdict_rules": {
+  "diagnostic_complete": "all diagnostic_complete_criteria satisfied",
+  "incomplete_partial": "COLMAP reproduction fails/time limited or integrity/baseline check fails; report completed portion and reasons honestly; no score-chasing retries.",
+  "note": "This is a diagnostic experiment; success is NOT defined by score improvement. Do not modify SBW or COLMAP based on GT."
+ }
+}

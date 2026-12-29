@@ -1,0 +1,192 @@
+{
+ "experiment_id": "EXP-046",
+ "title": "High-tail camera local upper-tail soft reweighting B on EXP-041 C1 radial BA: deterministic replication and multi-seed stability verification (seeds 101/202/303, ETs)",
+ "date_utc": "2026-12-23T06:05:58Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "OPENBLAS_NUM_THREADS": 4,
+  "NUMEXPR_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for evaluation, official metric scoring, and clearly labeled eval-only diagnostics (per-camera errors, metrics, spread labels). GT never participates in high-tail camera selection, weight definitions/guards, BA variables/residuals/loss/bounds/initialization/stopping, fallback decisions, early stopping, or submission generation. High-tail selection uses only each run's own fresh S3 residual-derived V2 weights (GT-free).",
+ "development_note": "Based on stored EXP-045 deterministic exploratory result B (S4 nfev 119/1908 status2/2, metric 57.5342/40.3846/100, relRMS 0.8623%, absRMS 35.676mm, submission sha 71dd2ec8...). No new threshold/weight grid: all rules identical to EXP-045 B (1.5x component mean S3 V2 weight-loss rule; 6px local threshold, scale 4px, floor 0.02, per-high-tail-camera retained weight >=98%; others exact V2 8px/>=80%; track floor >=2 obs w>=0.5; S1 60/S2 150/S3 1500/S4 weighted cap4800). Deterministic run executes fresh C1 and B S4 branches from the same fresh S3 state. For seeds 101/202/303, fresh selection + pinhole jointR + shared fresh S1-S3 are run and verified stage-by-stage (nfev/status/cost and S3 V2 weight loss per camera) against stored EXP-041 C1 same-seed S1-S3; stored EXP-041 C1 seed results (already reproduced in EXP-044/045) serve as same-seed C1 baseline, avoiding 3 redundant C1 S4 solves to stay within the 5-8 min CPU budget. No BA/metric computation was performed before this preregistration was written.",
+ "hypotheses": {
+  "H0_repro": "Static sanity, RA/TA/tracks-pool reproduction and all Jacobian FD checks pass; deterministic C1 reproduces EXP-041 stored exactly (S4 nfev 82/2437, status 2/2, cost 6265.5361/6259.7159, metric 57.5342/40.3846/100, relRMS 0.8717%, submission sha 4087ba46...); deterministic B reproduces EXP-045 stored exactly (dynamic high-tail cams comp0 another_et002/006, comp1 et004/008; S4 nfev 119/1908, status 2/2, cost 6203.4618/6120.7765, metric 57.5342/40.3846/100, absRMS 35.676mm, relRMS 0.8623%, et_et004 66.80mm, submission sha 71dd2ec8...).",
+  "H1_multi_seed": "Applying the same GT-free dynamic high-tail rule per seed and running the identical staged radial BA (S4 cap 4800) gives 3/3 strict convergence status=2 non-cap, clusterness 100%, guard/coverage safe, and either stable metric improvement (3-seed mean score >54.8395%, mAA >37.8205%, relRMS <=0.7885%) with no seed notably lower than same-seed C1, or at least stable replication of the deterministic metric-flat + center-relRMS improvement. High-tail camera sets may vary by seed (predicted: seed101 comp0 001/002/006, comp1 004/005; seed202 comp0 001/002/006/008, comp1 002/004/008; seed303 comp0 001/002/006, comp1 004/008).",
+  "H2_diagnostics": "High-tail selection is stable only partially across seeds; weight loss increment is small (<2% per high-tail camera, total loss increment <~0.2%/component) and zero for non-high-tail obs; benefit on metric/center may be seed-dependent. Diagnostics are descriptive only, no threshold grid."
+ },
+ "fixed_design": {
+  "reuse": "EXP-045 module read-only (local-tail weight fn, gate/compact helpers); EXP-044 run_s1_s3_044 / solve_weighted_stage_044 / finalize_info_044 / spread helpers; EXP-041/040/039/038/037/035/034/033 modules; ETs featureout keypoints/matches; stored EXP-041 C1 det+3seed and EXP-045 B det JSON results.",
+  "primary_radial_config": {
+   "name": "staged_fk_scaled_centered",
+   "short": "primary_fk_sqc",
+   "label": "PRIMARY: staged per-image f+k in centered linear radial basis (sqc), soft_l1, no reg, warm start pinhole jointR",
+   "role": "primary",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  "ba_optimizer": {
+   "method": "trf",
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "x_scale": "jac",
+   "xtol": 1e-07,
+   "ftol": 1e-07,
+   "gtol": 1e-07,
+   "bounds": "unchanged EXP-037 sqc (s' in [0.55,1.45], |q|<=0.4, f/f0 in [0.5,1.5], |k|<=1)"
+  },
+  "stages_C1": [
+   {
+    "name": "S1_intrinsics_only",
+    "active": "intr",
+    "cap": 60,
+    "loss": "soft_l1",
+    "f_scale": 4.0
+   },
+   {
+    "name": "S2_pose_points_fixed_intrinsics",
+    "active": "pose",
+    "cap": 150,
+    "loss": "soft_l1",
+    "f_scale": 4.0
+   },
+   {
+    "name": "S3_joint_all",
+    "active": "all",
+    "cap": 1500,
+    "loss": "soft_l1",
+    "f_scale": 4.0,
+    "after_action": "reweight_cov"
+   },
+   {
+    "name": "S4_joint_all_weighted_reweight",
+    "active": "all",
+    "cap": 4800,
+    "loss": "soft_l1",
+    "f_scale": 4.0,
+    "weight_alpha": 1.0
+   }
+  ],
+  "v2_soft_reweight_rule": {
+   "thr_px": 8.0,
+   "scale_px": 4.0,
+   "w_floor": 0.02,
+   "per_image_retained_weight_frac_min": 0.8,
+   "per_track_min_active_ge_0.5": 2,
+   "formula": "w=1 if r<=8px else 1/(1+((r-8)/4)^2), floor .02 at S3 residual; per-image raise toward 1 to >=80%; per-track raise lowest-residual weights to >=0.5 until >=2; frozen for weighted S4; no obs/track deletion."
+  },
+  "high_tail_B": {
+   "deterministic_selection_rule": "For each run and each component independently, from that run's own fresh S3 unweighted residual compute V2 weights via M40.compute_cov_weights; per-camera weight loss l_i = 1 - (sum of V2 weights in camera i)/n_obs_i; component mean mean_loss = mean_i(l_i) over cameras in that component; high_tail = {i: l_i > 1.5 * mean_loss}.",
+   "fallback_rule_if_empty": "If no camera satisfies l_i > 1.5*mean_loss: if max_i l_i > 0, select the single camera with maximum l_i (ties broken by lexicographically smallest node name); if all l_i == 0, select the empty set (local rule inactive, branch equals exact V2 for that component). Fallback usage is recorded; it is GT-free and metric-independent.",
+   "local_weight_rule": "For observations belonging to selected high-tail cameras only: thr_px=6.0, scale_px=4.0, w_floor=0.02, w=1 if r<=6px else 1/(1+((r-6)/4)^2); per-high-tail-camera guard retained weight fraction >=0.98 (raise weights toward 1 if binding); non-high-tail cameras keep exact V2 8px rule and >=0.80 guard; per-track >=2 obs w>=0.5 unchanged; all tracks/obs retained; weights frozen at S3; single weighted S4 cap 4800.",
+   "expected_high_tail_cameras_from_stored_C1_S3": {
+    "C1_det_repro": {
+     "0": [
+      "another_et_another_et002.png",
+      "another_et_another_et006.png"
+     ],
+     "1": [
+      "et_et004.png",
+      "et_et008.png"
+     ]
+    },
+    "seed_101": {
+     "0": [
+      "another_et_another_et001.png",
+      "another_et_another_et002.png",
+      "another_et_another_et006.png"
+     ],
+     "1": [
+      "et_et004.png",
+      "et_et005.png"
+     ]
+    },
+    "seed_202": {
+     "0": [
+      "another_et_another_et001.png",
+      "another_et_another_et002.png",
+      "another_et_another_et006.png",
+      "another_et_another_et008.png"
+     ],
+     "1": [
+      "et_et002.png",
+      "et_et004.png",
+      "et_et008.png"
+     ]
+    },
+    "seed_303": {
+     "0": [
+      "another_et_another_et001.png",
+      "another_et_another_et002.png",
+      "another_et_another_et006.png"
+     ],
+     "1": [
+      "et_et004.png",
+      "et_et008.png"
+     ]
+    }
+   },
+   "note": "Camera sets are computed dynamically per run from fresh S3 weights; expected sets are predictions only, never hardcoded."
+  },
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "seed_rule": "EXP-038 random_uniform_multiview_2000: np.random.default_rng([seed,cid]).choice(valid len>=3 pool, 2000, replace=False)",
+  "seed_baseline_strategy": "Seeds 101/202/303: fresh selection + pinhole jointR + shared S1-S3 per seed; verify S1-S3 stage nfev/status/cost_after and S3 V2 per-camera retained weight fraction/loss against stored EXP-041 C1 same-seed results (within 1e-6 cost / 1e-9 weights); use stored EXP-041 C1 same-seed evaluation as C1 baseline; run fresh dynamic-high-tail B S4 + evaluation. Deterministic run runs both C1 (V2 weights) and B (local-tail weights) S4 branches from the same fresh S3 state.",
+  "evaluation": "EXP-039 evaluate_states_039 (official third_party/metric.py + Umeyama center metrics + global rotation); per-image abs/rel center and rotation errors; temp filtered GT in EXP-046_tmp cleaned.",
+  "cross_seed_spread": "EXP-044 align_poses_to_ref/cross_solution_spread: 4 B solutions (det + seeds 101/202/303) aligned per component to B det via Umeyama Sim(3); center spread RMS relative to det scene RMS radius; rotation spread RMS. C1 reference = stored EXP-044 diagnosis.table spread_c1_* (det + same 3 seeds, IRLS1 = exact C1).",
+  "diagnostics_no_grid": "Record high-tail camera sets per run/comp, V2 vs local weight-loss total and per-camera delta, guard binding count/final retained frac, per-camera errors/rotation, worst camera per run, per-seed deltas vs same-seed C1, 3-seed mean±std, cross-seed spread (det high-tail group / all cams), and weight-change counts vs V2. No 6px/8px/other threshold grid, no new variant."
+ },
+ "criteria": {
+  "sanity_deterministic_repro": "static sanity (orientation / pycolmap SIMPLE_RADIAL formula / synthetic radial BA / pinhole equivalence) AND RA/TA/pools reproduction AND seed 101/202/303 baseline selection obs/sha16 reproduction AND all stages analytic Jacobian FD passed in every run AND deterministic C1 reproduction passes (stages nfev/status equal, costs within 1e-6, final status 2/2 non-cap, weights loss/counts equal, centers/metric within 1e-9, submission sha 4087ba46... equal) AND deterministic B reproduction passes vs stored EXP-045 B det (dynamic high-tail cameras equal expected, local weight stats/guard equal, S4 nfev 119/1908 status 2/2 non-cap, cost within 1e-6, centers/metric within 1e-9, submission sha 71dd2ec8... equal, high-tail camera errors equal) AND seed fresh S1-S3 reproduce stored C1 seed S1-S3 stages within 1e-6 and S3 V2 weight stats within 1e-9.",
+  "run_gate": "each B run (deterministic + 3/3 seeds): both components final S4 success=True, status=2 (ftol), nfev<4800 (non-cap), ok_ba_converged=True, all_stages_success=True, no stage cap hit; clusterness=100%; depths>0, gauge ok, k/f bounds ok, finite; FD all passed; coverage_ok: zero zero-obs cameras, all tracks/obs retained, min_obs_image>=50, per-image retained weight frac>=0.80 for non-high-tail cameras and >=0.98 for every high-tail camera, per-track >=2 obs w>=0.5, no zero-observation / key pair loss (pair_covered and pair_possible equal baseline selection's pair coverage for same seed; all camera obs equal baseline).",
+  "strong_positive": "sanity_deterministic_repro AND run_gate passes for deterministic B + 3/3 seeds AND deterministic B score>=57.53424657534247 AND mAA>=40.38461538461539 AND relRMS<=0.008622965240644846 AND no seed is notably lower than same-seed C1 (notably lower defined as delta_score_pp < -1.9230769231 OR delta_mAA_pp < -1.9230769231, i.e., losing >=2 discrete beyond hits) AND 3-seed mean score > 54.83945785315649 AND mean mAA > 37.820512820512825 AND mean relRMS <= 0.007885326255960641 AND mean absRMS <= C1 3-seed mean absRMS 0.032269039255216896.",
+  "partial_positive": "sanity_deterministic_repro AND run_gate passes for deterministic B + 3/3 seeds AND NOT strong_positive AND NOT negative AND deterministic metric flat with relRMS improved (score>=57.53424657534247, mAA>=40.38461538461539, relRMS<=0.008622965240644846). This covers 3-seed mean metric not improved / relRMS not improved / only partial seeds improving, or center/worst-camera improvement while metric flat.",
+  "negative": "sanity_deterministic_repro fails OR run_gate fails for any B run (det or any seed) OR any seed metric collapse (delta_score_pp < -3.8461538462 OR delta_mAA_pp < -3.8461538462, i.e., losing >=2 hits beyond the 1-hit tolerance) OR joint metric+center deterioration: [(3-seed mean score < 54.83945785315649 - 1e-9 OR mean mAA < 37.820512820512825 - 1e-9) AND (mean relRMS > 0.007885326255960641 + 1e-12 OR mean absRMS > 0.032269039255216896 + 1e-12)].",
+  "classification": "strong_positive if all strong conditions; else negative if negative condition holds; else partial_positive if partial condition holds; else negative. Also report convergence_coverage_success, deterministic_repro_passed, mean_metric_improved, worst_camera diagnostics as component booleans.",
+  "no_posthoc": "No threshold/weight/rule tuning, no seed deletion, no metric-based camera selection; GT used only for evaluation."
+ },
+ "resource_budget": {
+  "cpu_threads": 4,
+  "target_total_wall_s": [
+   300,
+   480
+  ],
+  "hard_max_wall_s": 540,
+  "gpu": "none",
+  "kaggle_submission": false,
+  "seeds": [
+   101,
+   202,
+   303
+  ]
+ }
+}

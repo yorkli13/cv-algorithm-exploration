@@ -1,0 +1,25 @@
+{
+  "id": "yorkli13/imc25-baseline-py313",
+  "title": "IMC25 baseline py313",
+  "code_file": "imc25-submission.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "oldufo/imc2024-packages-lightglue-rerun-kornia",
+    "eduardtrulls/imc25-utils",
+    "baumeler/imc-pycolmap-wheel"
+  ],
+  "competition_sources": [
+    "image-matching-challenge-2025-ongoing"
+  ],
+  "model_sources": [
+    "metaresearch/dinov2/PyTorch/base/1",
+    "oldufo/aliked/PyTorch/aliked-n16/1",
+    "oldufo/lightglue/PyTorch/aliked/1"
+  ],
+  "keywords": []
+}

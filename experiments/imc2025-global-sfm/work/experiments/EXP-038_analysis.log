@@ -1,0 +1,148 @@
+================================================================================================================
+EXP-038: Repeatability / sampling stability / init & data-volume sensitivity of EXP-037 primary staged radial f+k BA (ETs)
+started UTC: 2026-12-22T12:36:08Z
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 cv2=4.13.0 scipy=1.15.3 h5py=3.12.1 pycolmap=3.11.1
+threads: OMP=4 MKL=4 OPENBLAS=4 NUMEXPR=4 cv2.getNumThreads()=4 cpus=16
+refs sha256: EXP-033=732782ab76030337.. EXP-034=e735629c42b4fdcd.. EXP-035=e7baa8af82afc2f3.. EXP-036=13cb943ef17f91f7.. EXP-037=49ac52dece083ce2..
+pre-registration: work\experiments\EXP-038_preregistration.json sha256=3812101a051c27b4ceb7b2e0a893e0c9d479865f5388ae314cdb3210087f904f
+================================================================================================================
+
+[0] Static ETs data loading (featureout keypoints/matches, recon_pinhole K) + temporary filtered GT/threshold files
+  ETs images=22 keypoints=89943 stored_pairs=157 key1>key2=125 raw_matches=68914
+  recon_pinhole K: primary=21 fallback=1 models=['SIMPLE_PINHOLE'] f_range=[167.58189028930178, 773.178560802524]
+  source hashes: keypoints=a5b3f9aca75ede5b.. matches=022876f4ae21be7a..
+
+[1] Baseline reproduction: deterministic EXP-035 top-2000 tracks + EXP-037 primary staged fk sqc (warm pinhole jointR)
+  selection: comp0 2000 tracks/10097 obs (mean len 5.05, id_sha a253dd3956516433) | comp1 2000 tracks/8691 obs (mean len 4.35, id_sha 33355dfcdf72a312)
+  pinhole jointR: comp0 nfev=17 status=2 cost=8617.349 | comp1 nfev=23 status=2 cost=11506.093 | metric 34.9206/21.1538 relRMS 1.160%
+  comp0: r0=0.110820 (true mean r2=0.11163625508329107) | final success=True status=2 nfev=94/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:5(2,ok)/S3:94(2,ok) | cost 8617.349->8563.931 | obs med 0.6122->0.6119 rms 1.7718->1.7675 | track rms 1.7771->1.7732 | minDepth=0.6613 | ok_conv=True | t_opt=2.14s
+    k=[-0.02138,+0.01747] max|k|=0.02138 bound_hits=0 | f/f0=[0.99527,1.00372] bound_hits=0 | corner_scale=[0.9906,1.0077] | gauge_err=0.0e+00 root_err=0.0e+00
+  comp1: r0=0.071832 (true mean r2=0.09173555112866355) | final success=True status=2 nfev=474/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:21(2,ok)/S3:474(2,ok) | cost 11506.093->10864.001 | obs med 0.5322->0.4318 rms 2.5183->2.4734 | track rms 2.4214->2.3778 | minDepth=0.9976 | ok_conv=True | t_opt=9.75s
+    k=[-0.12497,-0.09830] max|k|=0.12497 bound_hits=0 | f/f0=[0.96789,0.98268] bound_hits=0 | corner_scale=[0.9596,0.9681] | gauge_err=0.0e+00 root_err=0.0e+00
+  EVAL baseline_repro [staged_fk_scaled_centered, init=pinhole_jointR, seed=None]: absMed=0.02647 absRMS=0.03912 relMed=0.6503% relRMS=0.9416% | score=51.4286% mAA=34.6154% cluster=100.0% A=18/52 | rot_med=0.363deg | time=15.88s (pinhole 1.78s, radial 11.99s)
+    [another_ET] absMed=0.03311 absRMS=0.03734 relMed=0.8436% relRMS=0.9514% Horn mAA=0.32142857142857145 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+    [ET] absMed=0.02647 absRMS=0.04101 relMed=0.6006% relRMS=0.9305% Horn mAA=0.375 hits={'0.002': 1, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+  baseline reproduction vs stored EXP-037: passed=True | submission_sha256_equal=True pinhole_submission_sha256_equal=True
+  submission sha256 now=f2a96b7daa869975.. exp037=f2a96b7daa869975..
+
+[2] Sampling/randomness repeatability: 4 independent seeds, uniform random 2000 valid multiview tracks/component, full flow
+
+  --- seed_101: random seed 101 (rng=default_rng([101, comp_id]), 2000 tracks from len>=3 valid pool) ---
+  selection: comp0 2000 tracks/8376 obs (mean len 4.19, id_sha 71cb1d3d3e3c30a6) | comp1 2000 tracks/7410 obs (mean len 3.71, id_sha f7a4b8d89fd7d4c0)
+  pinhole jointR: comp0 nfev=21 status=2 cost=5869.731 | comp1 nfev=10 status=2 cost=6085.111 | metric 42.4242/26.9231 relRMS 1.073%
+  comp0: r0=0.113643 (true mean r2=0.11693222857482762) | final success=True status=2 nfev=189/800 cap_hit=False all_stages=True stages=S1:3(2,ok)/S2:5(2,ok)/S3:189(2,ok) | cost 5869.731->5851.489 | obs med 0.5585->0.5558 rms 1.5409->1.5406 | track rms 1.5683->1.5687 | minDepth=0.6620 | ok_conv=False | t_opt=3.33s
+    k=[-0.00136,+0.01147] max|k|=0.01147 bound_hits=0 | f/f0=[0.99722,1.00052] bound_hits=0 | corner_scale=[0.9994,1.0051] | gauge_err=0.0e+00 root_err=0.0e+00
+  comp1: r0=0.066126 (true mean r2=0.08784463478316103) | final success=True status=2 nfev=521/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:6(2,ok)/S3:521(2,ok) | cost 6085.111->5517.814 | obs med 0.5058->0.3880 rms 1.8428->1.7899 | track rms 1.6925->1.6389 | minDepth=1.0098 | ok_conv=True | t_opt=9.13s
+    k=[-0.13370,-0.09999] max|k|=0.13370 bound_hits=0 | f/f0=[0.96629,0.98425] bound_hits=0 | corner_scale=[0.9571,0.9675] | gauge_err=0.0e+00 root_err=0.0e+00
+  EVAL seed_101 [staged_fk_scaled_centered, init=pinhole_jointR, seed=101]: absMed=0.02192 absRMS=0.03093 relMed=0.5157% relRMS=0.7603% | score=59.4595% mAA=42.3077% cluster=100.0% A=22/52 | rot_med=0.397deg | time=16.23s (pinhole 1.55s, radial 12.55s)
+    [another_ET] absMed=0.02158 absRMS=0.03475 relMed=0.5497% relRMS=0.8854% Horn mAA=0.42857142857142855 hits={'0.002': 1, '0.005': 3, '0.008': 5, '0.01': 5, '0.02': 6, '0.04': 8}
+    [ET] absMed=0.02192 absRMS=0.02604 relMed=0.4973% relRMS=0.5908% Horn mAA=0.4166666666666667 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 8}
+
+  --- seed_202: random seed 202 (rng=default_rng([202, comp_id]), 2000 tracks from len>=3 valid pool) ---
+  selection: comp0 2000 tracks/8338 obs (mean len 4.17, id_sha 44f5c8a6d3e3e62b) | comp1 2000 tracks/7471 obs (mean len 3.74, id_sha a7f80060c0f2f748)
+  pinhole jointR: comp0 nfev=26 status=2 cost=6549.456 | comp1 nfev=10 status=2 cost=7216.746 | metric 44.7761/28.8462 relRMS 1.116%
+  comp0: r0=0.113868 (true mean r2=0.11689739393931724) | final success=True status=2 nfev=133/800 cap_hit=False all_stages=True stages=S1:3(2,ok)/S2:5(2,ok)/S3:133(2,ok) | cost 6549.456->6534.757 | obs med 0.5603->0.5562 rms 1.6974->1.6967 | track rms 1.6824->1.6821 | minDepth=0.6633 | ok_conv=True | t_opt=2.40s
+    k=[-0.00713,+0.01044] max|k|=0.01044 bound_hits=0 | f/f0=[0.99719,1.00133] bound_hits=0 | corner_scale=[0.9968,1.0046] | gauge_err=0.0e+00 root_err=0.0e+00
+  comp1: r0=0.066922 (true mean r2=0.08962313581778668) | final success=False status=0 nfev=800/800 cap_hit=True all_stages=False stages=S1:4(2,ok)/S2:6(2,ok)/S3:800(0,fail) | cost 7216.746->6673.609 | obs med 0.5002->0.3882 rms 2.0801->2.0306 | track rms 1.9349->1.8844 | minDepth=1.0049 | ok_conv=False | t_opt=13.13s
+    k=[-0.13563,-0.09507] max|k|=0.13563 bound_hits=0 | f/f0=[0.97040,0.99092] bound_hits=0 | corner_scale=[0.9571,0.9693] | gauge_err=0.0e+00 root_err=0.0e+00
+  EVAL seed_202 [staged_fk_scaled_centered, init=pinhole_jointR, seed=202]: absMed=0.02392 absRMS=0.03361 relMed=0.5536% relRMS=0.8120% | score=53.5211% mAA=36.5385% cluster=100.0% A=19/52 | rot_med=0.355deg | time=19.43s (pinhole 1.69s, radial 15.61s)
+    [another_ET] absMed=0.02320 absRMS=0.03318 relMed=0.5910% relRMS=0.8454% Horn mAA=0.35714285714285715 hits={'0.002': 1, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 8}
+    [ET] absMed=0.02392 absRMS=0.03408 relMed=0.5428% relRMS=0.7731% Horn mAA=0.375 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 7}
+
+  --- seed_303: random seed 303 (rng=default_rng([303, comp_id]), 2000 tracks from len>=3 valid pool) ---
+  selection: comp0 2000 tracks/8392 obs (mean len 4.20, id_sha a6f5ca9b812b1ec2) | comp1 2000 tracks/7474 obs (mean len 3.74, id_sha 28037e62cf8cc7d9)
+  pinhole jointR: comp0 nfev=26 status=2 cost=6588.371 | comp1 nfev=10 status=2 cost=7043.054 | metric 40.0000/25.0000 relRMS 1.121%
+  comp0: r0=0.111962 (true mean r2=0.11515260704498805) | final success=True status=2 nfev=186/800 cap_hit=False all_stages=True stages=S1:3(2,ok)/S2:5(2,ok)/S3:186(2,ok) | cost 6588.371->6568.825 | obs med 0.5566->0.5534 rms 1.7296->1.7272 | track rms 1.7857->1.7837 | minDepth=0.6637 | ok_conv=True | t_opt=3.24s
+    k=[-0.00780,+0.01034] max|k|=0.01034 bound_hits=0 | f/f0=[0.99756,1.00214] bound_hits=0 | corner_scale=[0.9965,1.0046] | gauge_err=0.0e+00 root_err=0.0e+00
+  comp1: r0=0.066481 (true mean r2=0.08849774545333329) | final success=True status=2 nfev=445/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:7(2,ok)/S3:445(2,ok) | cost 7043.054->6447.557 | obs med 0.5116->0.3927 rms 2.1249->2.0708 | track rms 1.9063->1.8523 | minDepth=1.0063 | ok_conv=True | t_opt=7.83s
+    k=[-0.13402,-0.09957] max|k|=0.13402 bound_hits=0 | f/f0=[0.97089,0.98780] bound_hits=0 | corner_scale=[0.9573,0.9680] | gauge_err=0.0e+00 root_err=0.0e+00
+  EVAL seed_303 [staged_fk_scaled_centered, init=pinhole_jointR, seed=303]: absMed=0.02527 absRMS=0.03323 relMed=0.6247% relRMS=0.8184% | score=51.4286% mAA=34.6154% cluster=100.0% A=18/52 | rot_med=0.328deg | time=14.84s (pinhole 1.56s, radial 11.16s)
+    [another_ET] absMed=0.02772 absRMS=0.03786 relMed=0.7064% relRMS=0.9647% Horn mAA=0.32142857142857145 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 7}
+    [ET] absMed=0.01981 absRMS=0.02717 relMed=0.4494% relRMS=0.6165% Horn mAA=0.375 hits={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 7, '0.04': 8}
+
+  --- seed_404: random seed 404 (rng=default_rng([404, comp_id]), 2000 tracks from len>=3 valid pool) ---
+  selection: comp0 2000 tracks/8311 obs (mean len 4.16, id_sha 97118744955ef8ea) | comp1 2000 tracks/7444 obs (mean len 3.72, id_sha f286b89dc59e8a0b)
+  pinhole jointR: comp0 nfev=22 status=2 cost=6022.357 | comp1 nfev=10 status=2 cost=6700.996 | metric 37.5000/23.0769 relRMS 1.163%
+  comp0: r0=0.115016 (true mean r2=0.11835100119782979) | final success=True status=2 nfev=134/800 cap_hit=False all_stages=True stages=S1:3(2,ok)/S2:5(2,ok)/S3:134(2,ok) | cost 6022.357->6008.859 | obs med 0.5485->0.5466 rms 1.6890->1.6876 | track rms 1.6879->1.6865 | minDepth=0.6639 | ok_conv=True | t_opt=2.47s
+    k=[-0.00361,+0.01113] max|k|=0.01113 bound_hits=0 | f/f0=[0.99786,1.00208] bound_hits=0 | corner_scale=[0.9984,1.0050] | gauge_err=0.0e+00 root_err=0.0e+00
+  comp1: r0=0.064855 (true mean r2=0.08755770696858975) | final success=True status=2 nfev=545/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:6(2,ok)/S3:545(2,ok) | cost 6700.996->6190.958 | obs med 0.5029->0.3878 rms 1.8974->1.8539 | track rms 1.7257->1.6803 | minDepth=0.9953 | ok_conv=True | t_opt=9.53s
+    k=[-0.12794,-0.10361] max|k|=0.12794 bound_hits=0 | f/f0=[0.96061,0.97598] bound_hits=0 | corner_scale=[0.9581,0.9660] | gauge_err=0.0e+00 root_err=0.0e+00
+  EVAL seed_404 [staged_fk_scaled_centered, init=pinhole_jointR, seed=404]: absMed=0.02833 absRMS=0.03855 relMed=0.6936% relRMS=0.9240% | score=47.0588% mAA=30.7692% cluster=100.0% A=16/52 | rot_med=0.397deg | time=15.61s (pinhole 1.41s, radial 12.08s)
+    [another_ET] absMed=0.02934 absRMS=0.03542 relMed=0.7475% relRMS=0.9023% Horn mAA=0.32142857142857145 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8}
+    [ET] absMed=0.02481 absRMS=0.04176 relMed=0.5629% relRMS=0.9475% Horn mAA=0.2916666666666667 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 6, '0.04': 7}
+
+[3] Initialization sensitivity on seed 101: warm jointR primary vs cold fixedR (EXP-037 defined sq + matched sqc)
+
+  --- init_cold_sq_fixedR_seed101: EXP-037 defined cold variant sq + pinhole fixedR init ---
+  selection: comp0 2000 tracks/8376 obs (mean len 4.19, id_sha 71cb1d3d3e3c30a6) | comp1 2000 tracks/7410 obs (mean len 3.71, id_sha f7a4b8d89fd7d4c0)
+  pinhole jointR: comp0 nfev=21 status=2 cost=5869.731 | comp1 nfev=10 status=2 cost=6085.111 | metric 42.4242/26.9231 relRMS 1.073%
+  comp0: r0=0.000000 (true mean r2=None) | final success=True status=2 nfev=201/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:20(2,ok)/S3:201(2,ok) | cost 20780.051->5847.221 | obs med 1.0679->0.5539 rms 2.7380->1.5400 | track rms 2.8430->1.5683 | minDepth=0.6570 | ok_conv=True | t_opt=4.26s
+    k=[-0.00008,+0.01932] max|k|=0.01932 bound_hits=0 | f/f0=[0.99765,1.00724] bound_hits=0 | corner_scale=[1.0000,1.0084] | gauge_err=0.0e+00 root_err=0.0e+00
+  comp1: r0=0.000000 (true mean r2=None) | final success=False status=0 nfev=800/800 cap_hit=True all_stages=False stages=S1:4(2,ok)/S2:10(2,ok)/S3:800(0,fail) | cost 17698.652->5529.569 | obs med 1.3852->0.3898 rms 2.7099->1.7917 | track rms 2.5339->1.6406 | minDepth=1.0107 | ok_conv=False | t_opt=13.50s
+    k=[-0.13023,-0.09550] max|k|=0.13023 bound_hits=0 | f/f0=[0.97239,0.98984] bound_hits=0 | corner_scale=[0.9587,0.9693] | gauge_err=0.0e+00 root_err=0.0e+00
+  EVAL init_cold_sq_fixedR_seed101 [staged_fk_scaled_uncentered_cold_fixedR, init=pinhole_fixedR, seed=101]: absMed=0.02318 absRMS=0.03025 relMed=0.5906% relRMS=0.7424% | score=55.5556% mAA=38.4615% cluster=100.0% A=20/52 | rot_med=0.329deg | time=21.50s (pinhole 1.51s, radial 17.84s)
+    [another_ET] absMed=0.02640 absRMS=0.03368 relMed=0.6727% relRMS=0.8582% Horn mAA=0.39285714285714285 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 5, '0.02': 6, '0.04': 8}
+    [ET] absMed=0.02223 absRMS=0.02590 relMed=0.5044% relRMS=0.5876% Horn mAA=0.375 hits={'0.002': 2, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 6, '0.04': 8}
+
+  --- init_cold_sqc_fixedR_seed101: matched primary sqc + pinhole fixedR init (r0^2 at own fixedR init state) ---
+  selection: comp0 2000 tracks/8376 obs (mean len 4.19, id_sha 71cb1d3d3e3c30a6) | comp1 2000 tracks/7410 obs (mean len 3.71, id_sha f7a4b8d89fd7d4c0)
+  pinhole jointR: comp0 nfev=21 status=2 cost=5869.731 | comp1 nfev=10 status=2 cost=6085.111 | metric 42.4242/26.9231 relRMS 1.073%
+  comp0: r0=0.113599 (true mean r2=0.11689090244963204) | final success=True status=2 nfev=241/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:19(2,ok)/S3:241(2,ok) | cost 20780.051->5846.900 | obs med 1.0679->0.5536 rms 2.7380->1.5401 | track rms 2.8430->1.5683 | minDepth=0.6570 | ok_conv=True | t_opt=4.90s
+    k=[-0.00005,+0.01948] max|k|=0.01948 bound_hits=0 | f/f0=[0.99779,1.00740] bound_hits=0 | corner_scale=[1.0000,1.0085] | gauge_err=0.0e+00 root_err=0.0e+00
+  comp1: r0=0.066042 (true mean r2=0.0878410137042771) | final success=True status=2 nfev=643/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:10(2,ok)/S3:643(2,ok) | cost 17698.652->5524.006 | obs med 1.3852->0.3891 rms 2.7099->1.7909 | track rms 2.5339->1.6398 | minDepth=1.0103 | ok_conv=True | t_opt=11.40s
+    k=[-0.13182,-0.09750] max|k|=0.13182 bound_hits=0 | f/f0=[0.96973,0.98742] bound_hits=0 | corner_scale=[0.9580,0.9685] | gauge_err=0.0e+00 root_err=0.0e+00
+  EVAL init_cold_sqc_fixedR_seed101 [staged_fk_scaled_centered_cold_fixedR_matched, init=pinhole_fixedR, seed=101]: absMed=0.02324 absRMS=0.03020 relMed=0.5921% relRMS=0.7411% | score=57.5342% mAA=40.3846% cluster=100.0% A=21/52 | rot_med=0.330deg | time=20.04s (pinhole 1.53s, radial 16.38s)
+    [another_ET] absMed=0.02647 absRMS=0.03360 relMed=0.6744% relRMS=0.8561% Horn mAA=0.39285714285714285 hits={'0.002': 1, '0.005': 3, '0.008': 4, '0.01': 5, '0.02': 6, '0.04': 8}
+    [ET] absMed=0.02205 absRMS=0.02590 relMed=0.5003% relRMS=0.5875% Horn mAA=0.4166666666666667 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 8}
+
+[4] Data volume sensitivity on seed 101: all valid multi-view tracks (length>=3 full pool 3733/3696) + primary sqc warm jointR
+  selection: comp0 3733 tracks/15481 obs (mean len 4.15, id_sha fa8a746ec166dc61) | comp1 3696 tracks/13779 obs (mean len 3.73, id_sha 50990f92f503f1da)
+  pinhole jointR: comp0 nfev=22 status=2 cost=12053.541 | comp1 nfev=10 status=2 cost=13172.063 | metric 37.5000/23.0769 relRMS 1.122%
+  comp0: r0=0.113058 (true mean r2=0.11667145207874864) | final success=True status=2 nfev=106/800 cap_hit=False all_stages=True stages=S1:3(2,ok)/S2:5(2,ok)/S3:106(2,ok) | cost 12053.541->12029.953 | obs med 0.5561->0.5559 rms 1.7215->1.7209 | track rms 1.7177->1.7175 | minDepth=0.6629 | ok_conv=True | t_opt=3.51s
+    k=[-0.00555,+0.01083] max|k|=0.01083 bound_hits=0 | f/f0=[0.99737,1.00098] bound_hits=0 | corner_scale=[0.9975,1.0048] | gauge_err=0.0e+00 root_err=0.0e+00
+  comp1: r0=0.065968 (true mean r2=0.08805809766066562) | final success=True status=2 nfev=754/800 cap_hit=False all_stages=True stages=S1:4(2,ok)/S2:6(2,ok)/S3:754(2,ok) | cost 13172.063->12175.460 | obs med 0.5017->0.3909 rms 2.0694->2.0218 | track rms 1.8745->1.8268 | minDepth=0.9998 | ok_conv=True | t_opt=23.28s
+    k=[-0.12878,-0.09572] max|k|=0.12878 bound_hits=0 | f/f0=[0.97263,0.98872] bound_hits=0 | corner_scale=[0.9590,0.9693] | gauge_err=0.0e+00 root_err=0.0e+00
+  EVAL data_all_multiview_seed101 [staged_fk_scaled_centered, init=pinhole_jointR, seed=101]: absMed=0.02571 absRMS=0.03353 relMed=0.6549% relRMS=0.8187% | score=49.2754% mAA=32.6923% cluster=100.0% A=17/52 | rot_med=0.364deg | time=31.79s (pinhole 2.73s, radial 26.93s)
+    [another_ET] absMed=0.02628 absRMS=0.03595 relMed=0.6696% relRMS=0.9159% Horn mAA=0.32142857142857145 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 6, '0.04': 7}
+    [ET] absMed=0.02479 absRMS=0.03063 relMed=0.5623% relRMS=0.6948% Horn mAA=0.3333333333333333 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 6, '0.04': 7}
+
+[5] Pre-registered criteria
+  baseline_reproduction_passed=True
+  repeatability: R1_all_seed_converged=False R2_metric_ok=True R3_center_ok=False -> repeatability_positive=False verdict=negative
+    R2 detail: all_cluster_100=True all_seeds_above_colmap_pinhole=True mean-std score=47.7130 mAA=31.2500 clearly_above=True
+    R3 detail: mean rel RMS=0.8287% (<1.2%=True) no_seed_collapse=False
+  Seed aggregate (mean ± std_ddof1 | median | min..max | range):
+    metric_score_pct: 52.867 ± 5.15404 | med 52.4748 | [47.0588, 59.4595] | range 12.4006
+    metric_mAA_pct: 36.0577 ± 4.80769 | med 35.5769 | [30.7692, 42.3077] | range 11.5385
+    metric_clusterness_pct: 100 ± 0 | med 100 | [100, 100] | range 0
+    overall_abs_median_m: 0.0248613 ± 0.00269153 | med 0.0245964 | [0.0219207, 0.0283315] | range 0.00641082
+    overall_abs_rms_m: 0.0340821 ± 0.00320657 | med 0.0334202 | [0.0309345, 0.0385533] | range 0.00761877
+    overall_rel_median_pct: 0.596905 ± 0.0787134 | med 0.589156 | [0.515721, 0.693587] | range 0.177866
+    overall_rel_rms_pct: 0.828672 ± 0.0686828 | med 0.815208 | [0.760265, 0.924009] | range 0.163744
+    scene_another_ET_rel_median_pct: 0.648665 ± 0.0934777 | med 0.648706 | [0.549718, 0.747529] | range 0.197812
+    scene_ET_rel_median_pct: 0.513096 ± 0.0505354 | med 0.520056 | [0.449416, 0.562857] | range 0.113441
+    comp0_cost_final: 6240.98 ± 364.861 | med 6271.81 | [5851.49, 6568.82] | range 717.336
+    comp1_cost_final: 6207.48 ± 500.275 | med 6319.26 | [5517.81, 6673.61] | range 1155.8
+    comp0_nfev: 160.5 ± 31.2036 | med 160 | [133, 189] | range 56
+    comp1_nfev: 577.75 ± 154.176 | med 533 | [445, 800] | range 355
+    comp0_obs_median_after_px: 0.553006 ± 0.00441771 | med 0.55461 | [0.54664, 0.556164] | range 0.00952397
+    comp1_obs_median_after_px: 0.389171 ± 0.00236897 | med 0.388099 | [0.387772, 0.392714] | range 0.00494228
+    comp0_obs_rms_after_px: 1.66302 ± 0.0833671 | med 1.69214 | [1.54058, 1.7272] | range 0.186627
+    comp1_obs_rms_after_px: 1.93627 ± 0.135642 | med 1.94222 | [1.78989, 2.07076] | range 0.280866
+    time_total_s: 16.5272 ± 2.01487 | med 15.9187 | [14.8443, 19.4274] | range 4.58315
+  init sensitivity: pass=False partial=True
+    init_cold_sq_fixedR_seed101: variant=staged_fk_scaled_uncentered_cold_fixedR init=pinhole_fixedR converged=False comp0(status=2,nfev=201,conv=True) comp1(status=0,nfev=800,conv=False) metric=55.5556/38.4615/100.0 relMed=0.5906% relRMS=0.7424% relRMSdelta=-0.0178pp score_delta=-3.9039pp init_robust=False
+    init_cold_sqc_fixedR_seed101: variant=staged_fk_scaled_centered_cold_fixedR_matched init=pinhole_fixedR converged=True comp0(status=2,nfev=241,conv=True) comp1(status=2,nfev=643,conv=True) metric=57.5342/40.3846/100.0 relMed=0.5921% relRMS=0.7411% relRMSdelta=-0.0191pp score_delta=-1.9252pp init_robust=True
+  data volume: ok=True tracks=3733/3696 obs=15481/13779 (x1.85/1.86 obs) converged=True comp0(status=2,nfev=106,cost=12029.953) comp1(status=2,nfev=754,cost=12175.460) metric=49.2754/32.6923/100.0 absMed=0.02571 absRMS=0.03353 relMed=0.6549% relRMS=0.8187% delta_vs_seed101={"score_pp": -10.184097140618867, "mAA_pp": -9.615384615384613, "abs_median_m_delta": 0.0037851869497388634, "abs_rms_m_delta": 0.002598597686233918, "rel_median_pct_delta": 0.13921699098913853, "rel_rms_pct_delta": 0.058399927594529055, "time_s_delta": 15.559148500000447}
+
+[6] wrote runs summary CSV: work\experiments\EXP-038_runs_summary.csv (8 runs, 135 columns)
+
+[7] Resources / cleanup / integrity
+  total wall=155.80s; timings: static_load_s=0.053s, run_baseline_repro_s=15.888s, run_seed_101_s=16.238s, run_seed_202_s=19.434s, run_seed_303_s=14.851s, run_seed_404_s=15.614s, run_init_cold_sq_fixedR_seed101_s=21.503s, run_init_cold_sqc_fixedR_seed101_s=20.049s, run_data_all_multiview_seed101_s=31.797s, cleanup_s=0.002s
+  resources: {"wall_s": 155.7952793000004, "n_samples": 1421, "proc_cpu_percent_mean": 99.91104855735396, "proc_cpu_percent_max": 129.0, "sys_cpu_percent_mean": 9.933990147783252, "sys_cpu_percent_max": 47.3, "rss_max_mb": 185.640625, "rss_mean_mb": 149.6492676812104, "peak_wset_max_mb": 187.10546875, "cpu_user_s": 138.96875, "cpu_system_s": 16.859375}
+  cleanup: removed_files=['work/experiments/EXP-038_tmp/gt_ETs.csv', 'work/experiments/EXP-038_tmp/sub_baseline_repro_pinhole_jointR.csv', 'work/experiments/EXP-038_tmp/sub_baseline_repro_radial.csv', 'work/experiments/EXP-038_tmp/sub_data_all_multiview_seed101_pinhole_jointR.csv', 'work/experiments/EXP-038_tmp/sub_data_all_multiview_seed101_radial.csv', 'work/experiments/EXP-038_tmp/sub_init_cold_sqc_fixedR_seed101_pinhole_jointR.csv', 'work/experiments/EXP-038_tmp/sub_init_cold_sqc_fixedR_seed101_radial.csv', 'work/experiments/EXP-038_tmp/sub_init_cold_sq_fixedR_seed101_pinhole_jointR.csv', 'work/experiments/EXP-038_tmp/sub_init_cold_sq_fixedR_seed101_radial.csv', 'work/experiments/EXP-038_tmp/sub_seed_101_pinhole_jointR.csv', 'work/experiments/EXP-038_tmp/sub_seed_101_radial.csv', 'work/experiments/EXP-038_tmp/sub_seed_202_pinhole_jointR.csv', 'work/experiments/EXP-038_tmp/sub_seed_202_radial.csv', 'work/experiments/EXP-038_tmp/sub_seed_303_pinhole_jointR.csv', 'work/experiments/EXP-038_tmp/sub_seed_303_radial.csv', 'work/experiments/EXP-038_tmp/sub_seed_404_pinhole_jointR.csv', 'work/experiments/EXP-038_tmp/sub_seed_404_radial.csv', 'work/experiments/EXP-038_tmp/th_ETs.csv'] removed_bytes=66272 tmp_dir_removed=True
+  integrity protected: files before=150 after=150 all_unchanged=True added=[] removed=[] changed=[]
+  integrity all targets (incl. EXP-033..037 artifacts, __pycache__): files before=207 after=207 all_unchanged=True added=[] removed=[] changed=[]
+  EXPERIMENT_LOG untouched by script: True
+
+[8] Done. Results JSON: work\experiments\EXP-038_results.json

@@ -1,0 +1,366 @@
+{
+ "meta": {
+  "tag": "post-hoc diagnostic, NOT pre-registered primary result",
+  "started_utc": "2026-12-22T11:28:51Z",
+  "pinhole_jointR_repro": {
+   "score": 34.920634920634924,
+   "mAA": 21.153846153846153,
+   "abs_median": 0.030639483743699517,
+   "rel_median": 0.007806359461296595,
+   "rel_rms": 0.011603692093001874
+  }
+ },
+ "variants": {
+  "radial_per_image_k": {
+   "k_mode": "per_image",
+   "f_mode": "fixed",
+   "components": {
+    "0": {
+     "success": true,
+     "status": 2,
+     "message": "`ftol` termination condition is satisfied.",
+     "nfev": 75,
+     "njev": 75,
+     "optimality": 180.67652064545774,
+     "cost_initial": 8617.348792422848,
+     "cost_final": 8582.427788697265,
+     "cost_final_scipy": 8582.427788697265,
+     "obs_median_px_before_after": [
+      0.6122012856243564,
+      0.6114699125788465
+     ],
+     "obs_rms_px_before_after": [
+      1.7717961695327935,
+      1.7697287686150436
+     ],
+     "track_rms_px_before_after": [
+      1.7770718077020746,
+      1.7751211775149958
+     ],
+     "min_depth_after": 0.665109813794974,
+     "all_depths_positive_after": true,
+     "gauge_err": 0.0,
+     "root_err": 0.0,
+     "k_per_node": {
+      "another_et_another_et001.png": 0.014250980431376457,
+      "another_et_another_et002.png": 0.0071840697115877605,
+      "another_et_another_et003.png": 0.009309066027220468,
+      "another_et_another_et004.png": -0.002478192540716768,
+      "another_et_another_et005.png": 0.009839328713613826,
+      "another_et_another_et006.png": 0.003413406340011552,
+      "another_et_another_et007.png": -0.003703638378628703,
+      "another_et_another_et008.png": 0.0031777054676300443,
+      "another_et_another_et009.png": -0.008023922002612524,
+      "another_et_another_et010.png": -0.011382380203786551
+     },
+     "k_max_abs": 0.014250980431376457,
+     "f_ratio_range": [
+      1.0,
+      1.0
+     ],
+     "center_disp_vs_pinhole_jointR_rms": 0.0015101073898174252,
+     "time_s": 1.4961066999967443,
+     "pre_registered_50_nfev_cost_for_reference": 8582.496225653671
+    },
+    "1": {
+     "success": true,
+     "status": 2,
+     "message": "`ftol` termination condition is satisfied.",
+     "nfev": 203,
+     "njev": 203,
+     "optimality": 171.63668623372155,
+     "cost_initial": 11506.092769052648,
+     "cost_final": 11075.223138081255,
+     "cost_final_scipy": 11075.223138081255,
+     "obs_median_px_before_after": [
+      0.5322229505326741,
+      0.4658541878262235
+     ],
+     "obs_rms_px_before_after": [
+      2.518253511645399,
+      2.4913831863934703
+     ],
+     "track_rms_px_before_after": [
+      2.421392599722365,
+      2.3954538548011404
+     ],
+     "min_depth_after": 0.9926419881820987,
+     "all_depths_positive_after": true,
+     "gauge_err": 0.0,
+     "root_err": 0.0,
+     "k_per_node": {
+      "et_et000.png": -0.08312199332293466,
+      "et_et001.png": -0.09325033714769058,
+      "et_et002.png": -0.07277035566505227,
+      "et_et003.png": -0.07706850591176687,
+      "et_et004.png": -0.0861309178284624,
+      "et_et005.png": -0.09915913047157317,
+      "et_et006.png": -0.0785935210499896,
+      "et_et007.png": -0.08632144596522949,
+      "et_et008.png": -0.08634091854586741
+     },
+     "k_max_abs": 0.09915913047157317,
+     "f_ratio_range": [
+      1.0,
+      1.0
+     ],
+     "center_disp_vs_pinhole_jointR_rms": 0.006396599343310025,
+     "time_s": 3.5268687999996473,
+     "pre_registered_50_nfev_cost_for_reference": 11092.234324284495
+    }
+   },
+   "overall": {
+    "abs_median": 0.033530426877991695,
+    "abs_rms": 0.047239753994472895,
+    "rel_median": 0.007607217431365572,
+    "rel_rms": 0.01114177081716254
+   },
+   "metric": {
+    "score_percent": 40.0,
+    "mAA_percent": 25.0,
+    "clusterness_percent": 100.0,
+    "A": 13,
+    "denom": 52
+   },
+   "time_s": 5.134915000002366
+  },
+  "radial_shared_k": {
+   "k_mode": "shared",
+   "f_mode": "fixed",
+   "components": {
+    "0": {
+     "success": true,
+     "status": 2,
+     "message": "`ftol` termination condition is satisfied.",
+     "nfev": 18,
+     "njev": 18,
+     "optimality": 70.80304937640076,
+     "cost_initial": 8617.348792422848,
+     "cost_final": 8608.756284842231,
+     "cost_final_scipy": 8608.756284842231,
+     "obs_median_px_before_after": [
+      0.6122012856243564,
+      0.6119534528726314
+     ],
+     "obs_rms_px_before_after": [
+      1.7717961695327935,
+      1.7725909618775206
+     ],
+     "track_rms_px_before_after": [
+      1.7770718077020746,
+      1.7779423561548213
+     ],
+     "min_depth_after": 0.6638236109929465,
+     "all_depths_positive_after": true,
+     "gauge_err": 0.0,
+     "root_err": 0.0,
+     "k_per_node": {
+      "another_et_another_et001.png": 0.0054265997571760006,
+      "another_et_another_et002.png": 0.0054265997571760006,
+      "another_et_another_et003.png": 0.0054265997571760006,
+      "another_et_another_et004.png": 0.0054265997571760006,
+      "another_et_another_et005.png": 0.0054265997571760006,
+      "another_et_another_et006.png": 0.0054265997571760006,
+      "another_et_another_et007.png": 0.0054265997571760006,
+      "another_et_another_et008.png": 0.0054265997571760006,
+      "another_et_another_et009.png": 0.0054265997571760006,
+      "another_et_another_et010.png": 0.0054265997571760006
+     },
+     "k_max_abs": 0.0054265997571760006,
+     "f_ratio_range": [
+      1.0,
+      1.0
+     ],
+     "center_disp_vs_pinhole_jointR_rms": 0.0006156105337392135,
+     "time_s": 0.3089044999978796,
+     "pre_registered_50_nfev_cost_for_reference": 8608.756284842231
+    },
+    "1": {
+     "success": true,
+     "status": 2,
+     "message": "`ftol` termination condition is satisfied.",
+     "nfev": 286,
+     "njev": 286,
+     "optimality": 193.16346937586425,
+     "cost_initial": 11506.092769052648,
+     "cost_final": 11104.53669259293,
+     "cost_final_scipy": 11104.53669259293,
+     "obs_median_px_before_after": [
+      0.5322229505326741,
+      0.4717664037837793
+     ],
+     "obs_rms_px_before_after": [
+      2.518253511645399,
+      2.494010871589541
+     ],
+     "track_rms_px_before_after": [
+      2.421392599722365,
+      2.398163435541826
+     ],
+     "min_depth_after": 0.99695258417863,
+     "all_depths_positive_after": true,
+     "gauge_err": 0.0,
+     "root_err": 0.0,
+     "k_per_node": {
+      "et_et000.png": -0.08157606450496917,
+      "et_et001.png": -0.08157606450496917,
+      "et_et002.png": -0.08157606450496917,
+      "et_et003.png": -0.08157606450496917,
+      "et_et004.png": -0.08157606450496917,
+      "et_et005.png": -0.08157606450496917,
+      "et_et006.png": -0.08157606450496917,
+      "et_et007.png": -0.08157606450496917,
+      "et_et008.png": -0.08157606450496917
+     },
+     "k_max_abs": 0.08157606450496917,
+     "f_ratio_range": [
+      1.0,
+      1.0
+     ],
+     "center_disp_vs_pinhole_jointR_rms": 0.006565005252739341,
+     "time_s": 4.374760300001071,
+     "pre_registered_50_nfev_cost_for_reference": 11114.388480345558
+    }
+   },
+   "overall": {
+    "abs_median": 0.03754720283903124,
+    "abs_rms": 0.048344804370656635,
+    "rel_median": 0.008518523697161029,
+    "rel_rms": 0.011442459167894936
+   },
+   "metric": {
+    "score_percent": 42.42424242424242,
+    "mAA_percent": 26.923076923076923,
+    "clusterness_percent": 100.0,
+    "A": 14,
+    "denom": 52
+   },
+   "time_s": 4.7908406000024115
+  },
+  "radial_per_image_fk": {
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "components": {
+    "0": {
+     "success": true,
+     "status": 2,
+     "message": "`ftol` termination condition is satisfied.",
+     "nfev": 143,
+     "njev": 143,
+     "optimality": 233.24029059180629,
+     "cost_initial": 8617.348792422848,
+     "cost_final": 8564.590409215427,
+     "cost_final_scipy": 8564.590409215427,
+     "obs_median_px_before_after": [
+      0.6122012856243564,
+      0.6121883305396616
+     ],
+     "obs_rms_px_before_after": [
+      1.7717961695327935,
+      1.767642200595593
+     ],
+     "track_rms_px_before_after": [
+      1.7770718077020746,
+      1.7732665479088132
+     ],
+     "min_depth_after": 0.6613927313574198,
+     "all_depths_positive_after": true,
+     "gauge_err": 0.0,
+     "root_err": 0.0,
+     "k_per_node": {
+      "another_et_another_et001.png": 0.015736283174998297,
+      "another_et_another_et002.png": 0.0031942183409473255,
+      "another_et_another_et003.png": 0.017077618550521645,
+      "another_et_another_et004.png": -0.005410081041376146,
+      "another_et_another_et005.png": 0.009512204121379425,
+      "another_et_another_et006.png": 0.0029251847126338455,
+      "another_et_another_et007.png": -0.002465272811641637,
+      "another_et_another_et008.png": 0.004048572904001939,
+      "another_et_another_et009.png": -0.009042785953922551,
+      "another_et_another_et010.png": -0.02165014076560101
+     },
+     "k_max_abs": 0.02165014076560101,
+     "f_ratio_range": [
+      0.995332706206849,
+      1.0035744747579387
+     ],
+     "center_disp_vs_pinhole_jointR_rms": 0.002161108746092463,
+     "time_s": 2.8326564999988477,
+     "pre_registered_50_nfev_cost_for_reference": 8564.855199835749
+    },
+    "1": {
+     "success": false,
+     "status": 0,
+     "message": "The maximum number of function evaluations is exceeded.",
+     "nfev": 400,
+     "njev": 400,
+     "optimality": 404.8712079802814,
+     "cost_initial": 11506.092769052648,
+     "cost_final": 10894.37433933991,
+     "cost_final_scipy": 10894.37433933991,
+     "obs_median_px_before_after": [
+      0.5322229505326741,
+      0.4380826590383101
+     ],
+     "obs_rms_px_before_after": [
+      2.518253511645399,
+      2.476066127601718
+     ],
+     "track_rms_px_before_after": [
+      2.421392599722365,
+      2.3805575930272553
+     ],
+     "min_depth_after": 0.9996132356487821,
+     "all_depths_positive_after": true,
+     "gauge_err": 0.0,
+     "root_err": 0.0,
+     "k_per_node": {
+      "et_et000.png": -0.09308667870524234,
+      "et_et001.png": -0.10958387359880878,
+      "et_et002.png": -0.0923591451353325,
+      "et_et003.png": -0.09038314468163275,
+      "et_et004.png": -0.10730040068532948,
+      "et_et005.png": -0.12016043980982065,
+      "et_et006.png": -0.09396436239033976,
+      "et_et007.png": -0.09589400331179071,
+      "et_et008.png": -0.11744305324130984
+     },
+     "k_max_abs": 0.12016043980982065,
+     "f_ratio_range": [
+      0.9762378320514734,
+      0.9904559822309802
+     ],
+     "center_disp_vs_pinhole_jointR_rms": 0.006989279851838569,
+     "time_s": 7.69935809999879,
+     "pre_registered_50_nfev_cost_for_reference": 10928.279786681593
+    }
+   },
+   "overall": {
+    "abs_median": 0.02964663956228649,
+    "abs_rms": 0.04036800578374013,
+    "rel_median": 0.006726082971752073,
+    "rel_rms": 0.009679125189251122
+   },
+   "metric": {
+    "score_percent": 49.275362318840585,
+    "mAA_percent": 32.69230769230769,
+    "clusterness_percent": 100.0,
+    "A": 17,
+    "denom": 52
+   },
+   "time_s": 10.646177000002353
+  }
+ },
+ "elapsed_s": 24.514246200000343,
+ "cleanup": {
+  "removed_files": [
+   "gt_ETs.csv",
+   "sub_pin.csv",
+   "sub_radial_per_image_fk.csv",
+   "sub_radial_per_image_k.csv",
+   "sub_radial_shared_k.csv",
+   "th_ETs.csv"
+  ],
+  "tmp_removed": true
+ }
+}

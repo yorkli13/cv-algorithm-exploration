@@ -1,0 +1,123 @@
+{
+ "experiment_id": "EXP-056",
+ "title": "Consensus-Init SBW: 5-seed GT-free consensus initialization + SBW-2000 radial BA refinement (ETs)",
+ "status": "frozen_before_any_EXP056_BA_or_metric_computation",
+ "date": "2026-12-25",
+ "hypothesis": "Using the GT-free per-camera consensus (median center, chordal SO(3) mean rotation, median per-image f/k) of the five archived SBW-2000 seed solutions (101/202/303/404/505), aligned by per-component proper-rotation Umeyama Sim(3) to the deterministic SBW-2000 solution, as the S1 initial state (cameras/intrinsics/points) of the identical deterministic SBW-2000 S1-S4 pipeline (same deterministic top2000 tracks/obs, sqc per-image f+k, soft_l1 4px, trf x_scale=jac, S1 60 / S2 150 / S3 1500 / V2 weights / SBW alpha / S4 weighted cap4800) will move BA into a more stable/accurate basin, improving camera rotation and/or centers and metric relative to the deterministic SBW-2000 archive (57.5342/40.3846/100, relRMS 0.8610%, rotMed 0.3282 deg).",
+ "constraints": {
+  "compute": "pure CPU, OMP_NUM_THREADS=4, MKL_NUM_THREADS=4, cv2.setNumThreads(4), launched via tools/run_env.ps1",
+  "no_gpu": true,
+  "no_kaggle": true,
+  "no_external_weights": true,
+  "tmp": "only work/experiments/EXP-056_tmp, cleaned by script",
+  "gt_usage": "GT labels/thresholds only for official metric.py scoring and eval-only center/rotation/per-camera/low-support/Horn diagnostics; GT never used for alignment, consensus members/weights, initialization, fallback decisions, BA, stopping, or verdict selection of the primary variant",
+  "core_code_unchanged": true,
+  "protected_files_unchanged": ["learning/notes", "learning/PROGRESS.md", "learning/experiments/INITIAL_REVIEW.md", "learning/experiments/EXPERIMENT_SESSION.md", "work/featureout", "data", "third_party", "run_local.py", "learning/experiments/EXPERIMENT_LOG.md (during script; appended by session afterwards)"]
+ },
+ "fixed_references": {
+  "SBW_det_archive": {
+   "source": "work/experiments/EXP-048_results.json runs.SBW_det; CSV EXP-048_submission_SBW_det.csv",
+   "submission_sha256": "81271fd4a5b0bb8fa3ce8eb3bda5b97fa109f95d92f44d0bd01bb07fb6efbd33",
+   "score_percent": 57.53424657534247,
+   "mAA_percent": 40.38461538461539,
+   "clusterness_percent": 100.0,
+   "A_over_52": [21, 52],
+   "abs_median_m": 0.024952741203119688,
+   "abs_rms_m": 0.03567433107999918,
+   "rel_median": 0.00588681224166533,
+   "rel_rms": 0.00861048296622649,
+   "rot_median_deg": 0.3281729150568714,
+   "worst_abs_camera": "et_et004.png",
+   "worst_abs_m": 0.0697754817539989,
+   "worst_rot_camera": "et_et008.png",
+   "worst_rot_deg": 0.6672716272868754,
+   "stages_nfev_comp0": [4, 5, 94, 150],
+   "stages_nfev_comp1": [4, 21, 474, 1475],
+   "final_cost_comp0": 6471.653848430531,
+   "final_cost_comp1": 6480.397027779012
+  },
+  "SBW_5seed_archive": {
+   "seeds": [101, 202, 303, 404, 505],
+   "sources": "EXP-048_results.json runs.SBW_seed101/202/303; EXP-049_results.json runs.SBW_seed404/505",
+   "score_percent_mean_std": [55.048186704769684, 3.8903811614806476],
+   "mAA_percent_mean_std": [38.07692307692307, 3.7289845057048674],
+   "rel_rms_mean_std": [0.00793762266975703, 0.00044126196955412934],
+   "rot_median_deg_mean_std": [0.35537990128482544, 0.06080863110977295],
+   "A_hits_mean_std": [19.8, 1.9390719429665315]
+  },
+  "C1_det_archive": {
+   "source": "EXP-041_results.json runs.C1_v2_budget4800; CSV EXP-041_submission_C1_v2_budget4800.csv",
+   "submission_sha256": "4087ba46ed20111c0c688c29125e2850ab4eba1cb9704d9c186bab8f7b63a49a",
+   "score_percent": 57.53424657534247,
+   "mAA_percent": 40.38461538461539,
+   "abs_median_m": 0.02516621637459111,
+   "abs_rms_m": 0.03609014107330941,
+   "rel_rms": 0.008717218715371483,
+   "rot_median_deg": 0.29964364023598555
+  },
+  "EXP043_M2_S4_consensus_direct_eval": {
+   "members": ["det_C1", "seed101_C1", "seed202_C1", "seed303_C1"],
+   "score_percent": 55.55555555555556,
+   "mAA_percent": 38.46153846153847,
+   "rel_rms": 0.007843921543738202,
+   "rot_median_deg": 0.34703695710589094,
+   "note": "direct evaluation only, never used as BA init in EXP-043"
+  },
+  "COLMAP_simple_radial_ref": {
+   "historical_fixed_db": {"score_percent": 61.94, "mAA_percent": 44.87},
+   "EXP-051_fresh_3_attempts": {"score_mean": 60.6238, "score_std": 3.5838, "mAA_mean": 43.5897, "mAA_std": 3.6262, "rel_rms_mean_pct": 0.8416, "rot_median_deg_mean": 0.1508, "attempt_scores": [63.1579, 55.5556, 63.1579], "attempt_rel_rms_pct": [0.7524, 0.9947, 0.7778], "attempt_rot_median_deg": [0.1287, 0.1764, 0.1473]}
+  },
+  "EXP049_fixed_low_support_group_6cam": ["another_et_another_et008.png", "another_et_another_et009.png", "another_et_another_et010.png", "et_et000.png", "et_et003.png", "et_et004.png"]
+ },
+ "solution_recovery_rules": {
+  "members": ["SBW_seed101", "SBW_seed202", "SBW_seed303", "SBW_seed404", "SBW_seed505"],
+  "reference": "SBW_det (EXP-048 archive poses_final, cross-checked against CSV sha 81271fd4...); reference is NOT a consensus member",
+  "poses": "per-camera c and R from archived results JSON runs.<tag>.poses_final; verify each archived CSV sha256 equals stored submission_sha256 and CSV poses match poses_final (center max abs diff < 1e-6 m, rotation max abs diff < 1e-6); verify SO(3) orthogonality/det",
+  "intrinsics": "per-camera k from archived runs.<tag>.ba.comp<cid>.k_per_node; per-camera f_final = f_ratio_per_node * f0 with f0 = base.Kinfo[node].f (SIMPLE_PINHOLE prior used by sqc); verify f_final min/median/mean/max equal archived f_final_stats within 1e-6; cx/cy remain per-image base.Kinfo prior centers; verify finite and within |k|<=1, f/f0 in [0.55,1.45]",
+  "valid_image_set": "all 19 component cameras (10 comp0 + 9 comp1) present in each archived solution; 3 outliers never involved",
+  "if_missing": "if any seed pose/intrinsic field were absent, reconstruct only by read-only replay of that seed's archived pipeline (not expected; record provenance)"
+ },
+ "consensus_construction": {
+  "method": "single fixed method (no aggregation grid)",
+  "alignment": "per component and per member seed: Umeyama similarity on camera centers (src=seed centers, dst=reference SBW_det centers), 3D with scale, proper rotation det(Q)=+1 enforced by SVD sign correction (same formula as EXP-043 umeyama_similarity); aligned centers c'_k = s_k Q_k c_k + t_k; aligned rotations R'_k = project_so3(R_k Q_k^T); reference itself uses s=1,Q=I,t=0; record s_k, Q_k, t_k, alignment residual RMS (m) and relative-to-reference-scene-RMS-radius",
+  "center_consensus": "per camera: coordinate-wise median of the 5 aligned centers",
+  "rotation_consensus": "per camera: SO(3) chordal mean project_so3(sum_{k=1..5} R'_k) using SVD with det=+1; record orthogonality/det error, geodesic differences vs SBW_det and vs each member, max/mean ray-angular spread, Markley quaternion-mean diagnostic difference",
+  "intrinsics_consensus": "per camera: f_c = median of the 5 seeds' f_final; k_c = median of the 5 seeds' k; s_c = f_c/f0; state f=f_c, k=k_c; cx/cy = per-image base.Kinfo prior centers fixed",
+  "parameter_mapping": "state (C,R,X,k,f) is converted by the unchanged StagedRadialBAModel sqc parameterization: s=f/f0, q=s*k, s_col = s + q*r0_sq, q_col = s*k; r0_sq is recomputed from the consensus init state via the unchanged EXP-038/037 compute_r0_exp037_code(pc, init_state, Kinfo) formula",
+  "gauge_normalization": "per component using unchanged pc.gauge_fixed=(g,a,gval) from pinhole fixed-R context: shift = C_cons[root]; C_shift = C_cons - shift; uniform scale s_g = gval / C_shift[g,a]; C_init = s_g * C_shift; R_init = project_so3(R_cons); root center = 0, gauge coordinate C_init[g,a] = gval, root rotation fixed at R_init[root] (rotation gauge); record shift vector, s_g, gauge residuals"
+ },
+ "initial_points_rule": {
+  "primary": "fresh deterministic SBW-2000 reproduction run (baseline_top2000 selection, identical S1-S4/V2/SBW pipeline) supplies its final 3D points X_det (same 2000 tracks and obs ordering); X_init = X_det unchanged (det frame satisfies root center=0 and gauge coordinate=gval, verified in run)",
+  "init_geometry_check": "under consensus cameras/intrinsics compute forward model depths z, unweighted reprojection errors (obs/track median/RMS/p90/max), gauge residuals, finiteness, and x0-within-bounds",
+  "fallback_rule": "DLT fallback is triggered if and only if any obs has non-finite value or z <= 1e-6, OR initial unweighted obs median reprojection error > 3.0 px, OR more than 5% of observations have reprojection error > 8.0 px. If triggered, discard X_det and re-triangulate all 2000 tracks per component with multi-view DLT using consensus cameras/intrinsics: invert radial distortion by 10 fixed-point iterations x_u = x_d/(1+k*||x_u||^2), linear DLT via EXP-035 dlt_solve_normalized over all observations; if DLT fails / any z<=1e-6 / max error>20px for a track, try all 2-view observation pairs, keep candidates with positive depth in all views and select the one minimizing all-view median reprojection error (ties: more positive-depth views, then lower obs-pair indices). Fallback trigger and counts are recorded; no metric/GT used.",
+  "track_obs_invariance": "no track or observation added/removed/replaced; 2000 tracks/component and all observations preserved"
+ },
+ "main_variant": {
+  "name": "ConsensusInit_SBW_det",
+  "only_change_vs_EXP_048_SBW_det": "S1 initial state (C,R,X,k,f) replaced by the frozen 5-seed consensus init state; r0_sq recomputed from this init state via unchanged formula",
+  "unchanged_pipeline": "baseline_top2000 deterministic selection; sqc per-image f+k; soft_l1 f_scale=4px; trf x_scale='jac', xtol=ftol=gtol=1e-7; bounds unchanged; S1 intr cap60; S2 pose+points cap150; S3 joint all cap1500; V2 base weights after S3 (EXP-040/041 code); SBW alpha_i=clip(sqrt(n_ref/W_i),0.5,2.0), n_ref=median_i W_i, w'=alpha*w_V2, no second guard; single weighted S4 cap4800 via M44.solve_weighted_stage_044; same gauge_fixed and evaluation/submission code",
+  "pre_BA_eval": "consensus init state is evaluated before BA with the same evaluation code for reporting only (never used for selection/tuning); submission EXP-056_submission_ConsensusInit_preBA.csv",
+  "main_submission": "EXP-056_submission_ConsensusInit_SBW_det.csv"
+ },
+ "controls": {
+  "SBW_det_fresh_reproduction": "fresh deterministic SBW-2000 run via unchanged M46.prepare_s3_046('baseline_top2000', None)+M48.solve_branch_sbw_048; must match archived SBW_det (score/mAA/A, relRMS/rotMed <1e-6, CSV sha identical, stage nfev/cost identical); submission EXP-056_submission_SBW_det_repro.csv",
+  "archived_verification": "C1 det + SBW det + 5 SBW seeds CSVs: sha256, CSV format, official metric recompute, centers/rotation recompute vs stored (no BA re-run for these 7 archives)",
+  "decomposition": "eval-only states: original pinhole jointR init (from fresh det shared prep, evaluated only), SBW_det archive/fresh final, consensus init pre-BA, consensus BA final; init effect = consensus init vs original init / vs SBW_det final; refinement effect = BA final vs own init"
+ },
+ "optional_loo_robustness": {
+  "does_not_replace_primary": true,
+  "geometry_all_5_folds": "drop each of the 5 seeds in turn; rebuild consensus with remaining 4 members using identical rules; gauge-normalize; compare per-camera center (mm), rotation (deg), f/k vs full 5-seed consensus; evaluate init geometry under same fallback rule (no BA)",
+  "ba_folds": ["drop404", "drop505"],
+  "ba_condition": "run if cumulative wall time after primary variant evaluation is < 300 s; each fold uses the identical consensus-init SBW S1-S4 pipeline, own LOO consensus init (with same fallback rule), evaluation and submission EXP-056_submission_LOO_drop404.csv / EXP-056_submission_LOO_drop505.csv; LOO results are robustness only and never affect primary verdict"
+ },
+ "criteria_frozen": {
+  "sanity_alignment_init_ok": "static sanity all pass; RA/TA/pools ok; fresh selection for det+5 seeds matches archived (obs counts/sha16); 7 archived CSVs pass sha+format+official metric+center/rotation recompute; 5 seed pose/intrinsic recovery complete and valid; all Umeyama det(Q)>0 and alignment residual finite; consensus rotations orthogonality/det errors <1e-9; gauge normalization residuals <1e-7; consens init finite and x0 within bounds; fallback rule executed and recorded; fresh SBW_det reproduction matches archive (score/mAA/A equal <1e-9, relRMS/rotMed diff <1e-6, CSV sha identical, stage nfev identical)",
+  "run_gate_main": "both components: all 4 stages success=True and status=2 and nfev < cap (non-cap); all 2000 tracks and all observations retained; zero-obs cameras=0; pair coverage non-decreasing vs baseline; V2 weights finite in [0.02,1]; alpha in [0.5,2]; scaled weights finite positive in [0.01,2]; min base per-image mean weight >=0.80; min scaled per-image mean weight >=0.40; base V2 guard binding images=0; base track active>=2; scaled positive obs/track>=2; all depths positive; gauge_ok; constraints_ok; finite_ok; all stage Jacobian FD passed (max rel err<=5e-8); clusterness=100%; M48.gate_sbw_048 run_gate_ok=True; pair_cov_check passed=True; submission CSV valid",
+  "strong_positive": "run_gate_main=True AND [(a) score > 57.53424657534247 AND mAA > 40.38461538461539 AND relRMS <= 0.00861048296622649 AND rotMed <= 0.3281729150568714 deg) OR (b) score >= 57.53424657534247 AND mAA >= 40.38461538461539 AND relRMS < 0.00861048296622649 AND rotMed < 0.3281729150568714 deg] (comparisons with tolerance 1e-9 for score/mAA, 1e-12 for relRMS/rotMed)",
+  "negative": "(not run_gate_main) OR (relRMS > 0.00861048296622649 + 0.0002 AND not metric_strictly_better) OR (rotMed > 0.3281729150568714 + 0.05 AND not metric_not_worse) OR (metric_strictly_worse AND (relRMS >= 0.00861048296622649 OR rotMed >= 0.3281729150568714) AND not (relRMS < 0.00861048296622649 AND rotMed < 0.3281729150568714)); where metric_strictly_better = score > base_score+1e-9 and mAA > base_mAA+1e-9; metric_not_worse = score >= base_score-1e-9 and mAA >= base_mAA-1e-9; metric_strictly_worse = score < base_score-1e-9 or mAA < base_mAA-1e-9",
+  "partial_positive": "run_gate_main=True AND not strong_positive AND not negative",
+  "overall_verdict": "strong_positive -> positive; else negative -> negative; else partial_positive -> partial_positive; else negative",
+  "fallback_decision": "if strong_positive is not met, keep EXP-048/049 SBW-2000 as recommended main candidate; never tune thresholds/steps/weights/alpha/members, never select consensus by metric, never replace primary with LOO",
+  "reporting_required": "per-camera abs/rel/rot errors, low-support 6-camera group, worst camera, 6-solution vs 7-solution GT-free spread vs reference SBW_det, Horn hits by threshold per scene + crossing cameras/triplets vs SBW_det (EXP-047 conventions), init-vs-BA decomposition, LOO robustness, resources/cleanup/integrity"
+ }
+}

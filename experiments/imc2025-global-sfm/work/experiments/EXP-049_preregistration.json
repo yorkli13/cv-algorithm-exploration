@@ -1,0 +1,138 @@
+{
+ "experiment_id": "EXP-049",
+ "title": "Extended-seed replication of Support-Balanced Weighting (SBW) on EXP-041 C1 radial BA: fresh paired holdout seeds 404/505 + 5-seed (101/202/303/404/505) summary (ETs)",
+ "date_utc": "2026-12-23T07:36:00Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "OPENBLAS_NUM_THREADS": 4,
+  "NUMEXPR_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for official third_party/metric.py scoring/evaluation, per-camera error/rotation labels, low-support group performance labels, and cross-seed spread error labels. GT never participates in camera selection, alpha/W_i/n_ref computation, weight definitions/guards, BA variables/residuals/loss/bounds/initialization/stopping, early stopping, seed inclusion/exclusion, or submission generation. All SBW weights/alpha are computed solely from each run's own fresh S3 residual-derived V2 base weights (GT-free).",
+ "development_note": "Written before any EXP-049 real-data BA or metric computation (only read-only inspection of existing EXP-033..048 scripts/results and static ETs featureout/data). Fixed single SBW formula inherited verbatim from EXP-048; no parameter/clip/threshold/seed grid; no exploratory run with GT/metric was performed prior to this preregistration. Holdout seeds 404 and 505 were already pre-registered as extension seeds in EXP-043 and run there with C1 only; EXP-049 pairs fresh C1 and SBW for these fixed seeds.",
+ "hypotheses": {
+  "H0_baseline_archive_consistency": "Static sanity (orientation unit test / pycolmap SIMPLE_RADIAL formula / synthetic radial BA / pinhole equivalence), RA/TA/tracks-pool reproduction, fresh selection reproduction for det + legacy seeds 101/202/303 against EXP-041 C1 stored selection, and holdout selection reproduction for 404/505 against EXP-043 stored selection all pass. Stored EXP-041 C1 (det + seeds 101/202/303) and EXP-048 SBW (det + seeds 101/202/303) results/submission CSVs are self-consistent: CSV sha256 matches stored sha256, official metric.py recomputed from CSV matches stored metric within 1e-9, Umeyama center errors and rotation evaluation recomputed from CSV match stored values within 1e-9, and stored Jacobian FD checks all passed with max rel err <= 5e-8. Fresh holdout C1 (404/505) reproduces stored EXP-043 C1 exactly (selection obs/sha16, per-stage nfev/status, final objective cost <1e-6, metric/center/rotation <1e-9, submission CSV sha256 equal). No re-run of legacy 3 seeds BA is needed unless an inconsistency is found.",
+  "H1_holdout_replication": "Running the exact same fixed SBW formula (alpha_i = clip(sqrt(n_ref/W_i), 0.5, 2.0), W_i = sum_j w_ij of frozen S3 V2 base weights, n_ref = median_i W_i within component, w'_ij = alpha_i * w_ij, unchanged tracks/S1-S3/model/loss/bounds/optimizer, S4 cap 4800) on the two independent holdout seeds 404/505 reproduces the legacy 101/202/303 pattern: strict convergence/coverage gates pass, continuous center relRMS improves vs same-seed C1, no >=2-hit collapse, and 5-seed paired mean score/mAA strictly exceed C1 while mean relRMS is lower.",
+  "H2_metric_discreteness": "Given EXP-047's Horn hit-boundary diagnostic, +/-1 discrete beyond-hit fluctuations (1 hit = 1/52 = 1.9231 pp) can arise from Horn RANSAC triplet/model-selection threshold crossings under sub-millimetre pose perturbations. Therefore continuous center error (relRMS/absRMS/absMed) and paired convergence are primary; any +/-1 hit metric change is reported with per-scene/per-threshold hit details and interpreted with the EXP-047 caliber, without overclaiming geometric improvement/deterioration from a single hit.",
+  "H3_spread": "Five-seed spread (solutions for seeds 101/202/303 from verified archives plus fresh 404/505, all aligned per component to the same common GT-free reference = stored EXP-041 C1 deterministic poses) is compared between SBW and C1 for the dynamic low-support camera group, non-target cameras, and all 19 cameras, alongside 5-run mean GT absolute error (eval-only)."
+ },
+ "fixed_design": {
+  "reuse": "Read-only in-memory import of EXP-048 script as a module (which loads EXP-046/045/044/041/040/039/038/037/035/034/033 modules); reuse M48.make_sbw_weights_048 / build_sbw_winfo_048 / solve_branch_sbw_048 / build_sbw_record_048 / finalize_sbw_record_048 / gate_sbw_048 / compact_row_048 / write_summary_csv_048 / read_poses_from_csv_048 / low_support_from_obs, M46.prepare_s3_046 / solve_branch_with_kinfo_046 / build_run_record_046 / finalize_run_record_046 / check_s3_repro_046 / pair_cov_check_046, M45.check_run_gate_045, M44.cross_solution_spread / scene_scales_044 / align_poses_to_ref, M39.evaluate_states_039, M38.prepare_static / run_pipeline_datasets, M37 sanity helpers, E34.evaluate_centers / evaluate_submission_and_metric / metric_breakdown, third_party/metric.py; ETs featureout keypoints/matches; stored EXP-041/043/044/048 results and submission CSVs. No core code/source/data modified.",
+  "primary_radial_config": "EXP-037/041 PRIMARY staged_fk_scaled_centered (sqc per-image f+k, soft_l1 f_scale=4px, no reg, warm start pinhole jointR); optimizer trf, x_scale='jac', xtol=ftol=gtol=1e-7, bounds unchanged (s' in [0.55,1.45], |q|<=0.4, f/f0 in [0.5,1.5], |k|<=1).",
+  "stages": [
+   {"name": "S1_intrinsics_only", "active": "intr", "cap": 60, "loss": "soft_l1", "f_scale": 4.0},
+   {"name": "S2_pose_points_fixed_intrinsics", "active": "pose", "cap": 150, "loss": "soft_l1", "f_scale": 4.0},
+   {"name": "S3_joint_all", "active": "all", "cap": 1500, "loss": "soft_l1", "f_scale": 4.0, "weighted": false},
+   {"name": "S4_joint_all_sbw_weighted", "active": "all", "cap": 4800, "loss": "soft_l1", "f_scale": 4.0, "weighted": true, "round_index": 1}
+  ],
+  "v2_base_weights": {
+   "source": "Each run's own fresh S3 unweighted residual err_s3; exact C1/EXP-040 code M40.compute_cov_weights(pc, err_s3, nodes) == EXP-041 C1 S3 weights",
+   "rule": "w=1 if r<=8px else 1/(1+((r-8)/4)^2), floor 0.02; per-image raise toward 1 until retained weight fraction >=0.80; per-track raise lowest-residual weights to >=0.5 until >=2 active; clipped [0.02,1]; no obs/track deletion; frozen after S3",
+   "w_ij_definition": "w_ij is the final C1/EXP-040 V2 base weight of observation j of camera i after the V2 per-image guard and per-track floor, i.e. the exact weight vector used by C1 S4"
+  },
+  "sbw_formula": {
+   "W_i": "For each camera i in a component (all cameras participating in BA of that component; no GT scene/camera list filtering): W_i = sum_{j in obs of camera i} w_ij using the run's own frozen S3 V2 base weights.",
+   "n_ref": "n_ref = median_i W_i over all cameras in that component with observations (numpy.median, linear 50th percentile).",
+   "alpha_i": "alpha_i = clip(sqrt(n_ref / W_i), 0.5, 2.0).",
+   "scaled_weight": "w'_ij = alpha_i * w_ij for every observation j of camera i. Do NOT clip the product at 1 (max possible 2.0, min possible 0.01). No second guard is applied after scaling so the fixed formula is not distorted.",
+   "scope": "S1-S3 unchanged and unweighted; S4 single weighted stage cap 4800 from S3 warm start, same model/loss/tolerances/bounds. No track/observation added or deleted; all 2000 tracks per component and all observations retained (same selection as C1).",
+   "no_grid": "This is the single fixed SBW variant; no alpha exponent / clip / threshold grid, no extra variant, no early stopping based on metric/GT."
+  },
+  "holdout_flow": "Fixed holdout seeds 404 and 505 (same random_uniform_multiview_2000 rule as EXP-038/041/043/048: per component np.random.default_rng([seed, cid]).choice(valid len>=3 pool, 2000, replace=False)). For each holdout seed: fresh selection + pinhole jointR + fresh shared S1-S3 once per component; verify selection obs/tracks/sha16 against stored EXP-043 same-seed C1; from the SAME fresh S3 state and V2 base weights run (a) C1 branch (V2 weights, S4 cap4800) and verify exact reproduction of stored EXP-043 same-seed C1 (stages nfev/status, final cost, metric/center/rotation, CSV sha256), then (b) SBW branch (w'_ij = alpha_i w_ij, S4 cap4800) + evaluation and submission CSV. No track/obs added or removed.",
+  "legacy_archive_flow": "Do NOT rerun BA for deterministic or legacy seeds 101/202/303. Verify their stored results/CSVs are self-consistent and recompute official metric/center/rotation from stored CSVs (sha verified vs stored results); verify fresh selection reproduction (det + 101/202/303) vs stored EXP-041 C1; verify stored FD checks all pass; fresh deterministic C1/SBW archive results (EXP-041 det C1 and EXP-048 det SBW) are verified but not re-optimized. Legacy C1 seeds 101/202/303 come from stored EXP-041 results; legacy SBW seeds 101/202/303 come from stored EXP-048 results.",
+  "five_seed_summary": "Seeds [101, 202, 303, 404, 505]. For each config (C1 and SBW) compute per-seed metrics, mean +/- std (ddof=0), median, min, max; paired delta mean across seeds; per-seed hit delta vs same-seed C1; compare holdout pair (404/505) separately from legacy 3 seeds. No seed is deleted or selected by metric.",
+  "low_support_target_group": "GT-free dynamic rule per run and per component: from selected tracks' per-camera observation counts n_i, Q1 = numpy.percentile(n_i, 25, method='linear'); target cameras = {i: n_i <= Q1}. Identical selection for C1 and SBW per run, so the dynamic set is identical for both. Report actual names/Q1 per run/component. Five-seed primary group = union over the 5 seeds of per-run dynamic target cameras; also report fixed det target group (det obs<=Q1), non-target complement, and all 19 cameras. Five-run mean GT abs/rel errors are eval-only labels.",
+  "five_seed_spread": "Common GT-free reference = stored EXP-041 C1 deterministic poses (det CSV), scale_ref = EXP-041 C1 det per-component scene RMS radius (M44.scene_scales_044). For each config (C1 and SBW), each of the 5 seed solutions is aligned per component to this same common reference via proper Umeyama Sim(3) (M44.align_poses_to_ref; GT-free). Per camera: center spread = RMS across the 5 aligned centers about their mean; relative spread = center spread / scale_ref[component]; rotation spread = RMS geodesic angle from the first aligned solution (fixed order 101, 202, 303, 404, 505) across the 5 rotations. Compare SBW/C1 ratios for target/non-target/all groups; also report 5-run mean GT absolute error ratio (eval-only) and per-camera values. This is distinct from EXP-048's 4-solution det-reference diagnostic but uses the same spread definition and a fixed common reference for fair C1-vs-SBW comparison.",
+  "evaluation": "M39.evaluate_states_039 via EXP-034 E34.evaluate_centers + E34.evaluate_submission_and_metric (third_party/metric.py official scoring) + E33.eval_global_rotations; temp filtered GT/thresholds under EXP-049_tmp are cleaned before exit.",
+  "metadata_logged": "Per holdout run/component: convergence nfev/status/success/cost (S4 cap hit or not), weighted/unweighted obs & track RMS, k/f ranges, min depth, gauge, center abs/rel median/RMS, rotation error, per-camera errors/rotations, per-camera n_obs, alpha_i, W_i before/after scaling, base and scaled retained weight fraction, scaled weight stats/change fraction, downweighted/upweighted cameras, clip counts, guard/track activity (including scaled w'>=0.5 active counts), pair/camera coverage, low-support group stats, metric score/mAA/clusterness/A over 52, per-scene/threshold hit details, timings. Five-seed aggregate summaries, per-camera table, spread, archive verification checks, total wall/CPU/RSS, cleanup and integrity checks."
+ },
+ "criteria": {
+  "coverage_ok_per_component": "(1) zero_obs_images empty; (2) all tracks and observations retained: n_tracks_after=n_tracks_original=2000 and n_obs_after=n_obs_original=baseline selection obs; (3) min_obs_image>=50; (4) pair coverage vs baseline selection of same run: pair_covered>=baseline pair_covered, pair_possible equal, all per-camera obs equal baseline (no pair/keypoint coverage loss); (5) base V2 weights: all w_ij finite in [0.02,1], V2 guard_binding_images==0, min base per-image retained weight frac >=0.80-1e-9, every track >=2 observations with base w_ij>=0.5; (6) SBW scaled weights: alpha_i finite and within [0.5,2.0] for every camera; w'_ij finite positive and within [0.01,2.0]; min scaled per-image mean weight (sum w'_ij / n_i) >=0.40-1e-9 (the implied lower bound 0.5*0.80 given alpha>=0.5 and base V2>=0.80); every track has >=2 observations with base w_ij>=0.5 and >=2 observations with positive scaled weight; report scaled per-track active count (w'>=0.5) and explicitly report the fact that cameras with alpha<1 are downweighted and their scaled mean weights (no second guard is applied after scaling). For C1 runs use the C1 base-V2 version of the same integrity/cov conditions (M45.check_run_gate_045 coverage).",
+  "run_gate_each": "For fresh holdout C1 and SBW runs (seeds 404/505, 8 run-components total) and each component: final S4 success=True, status=2 (ftol), nfev<4800 (strict non-cap); all stages success and no stage cap hit; ok_ba_converged=True; strict_converged_all_stages=True; final stage cost decreased and overall cost decreased from init; weighted reproj improved from init; all depths positive; gauge_ok; constraints_ok (k/f bounds); finite_ok; all analytic Jacobian FD checks passed (max rel error <=5e-8); clusterness=100%; coverage_ok_per_component passes.",
+  "sanity_repro_ok": "static sanity passed AND RA/TA/pools reproduction ok AND fresh selection reproduction det + legacy seeds 101/202/303 equals stored EXP-041 C1 obs/tracks/sha16 AND fresh holdout selection 404/505 equals stored EXP-043 C1 obs/tracks/sha16 AND stored archive verification passes for all 10 stored CSVs (EXP-041 C1 det+101/202/303, EXP-048 C1 det repro, EXP-048 SBW det+101/202/303; sha256 equals stored, official metric.py recomputed from CSV equals stored score/mAA/clusterness/A within 1e-9, recomputed center/rotation evaluation equals stored within 1e-9) AND stored FD checks for all those runs all passed (max rel err <=5e-8) AND fresh holdout C1 404/505 reproduces stored EXP-043 C1 (selection, stages nfev/status, final cost <1e-6, metric/center/rotation <1e-9, CSV sha256 equal) AND FD checks pass in all fresh holdout runs/stages (<=5e-8).",
+  "holdout_gate_all_ok": "sanity_repro_ok AND for both holdout seeds 404/505 and both configs C1/SBW, both components pass run_gate_each and coverage_ok_per_component and pair coverage non-decrease vs baseline same selection.",
+  "strong_positive": "sanity_repro_ok AND holdout_gate_all_ok AND holdout_center_ok AND holdout_no_collapse_2hits AND five_seed_mean_relrms_strictly_better AND five_seed_mean_score_strictly_gt_C1 AND five_seed_mean_mAA_strictly_gt_C1 AND no_seed_collapse_2hits_5seed. Where: holdout_center_ok = (both holdout seeds SBW rel_rms < same-seed C1 rel_rms - 1e-12) OR (both holdout seeds SBW rel_rms <= same-seed C1 rel_rms + 1e-12 AND mean holdout C1 rel_rms - mean holdout SBW rel_rms >= 5e-5 AND mean holdout SBW rel_rms <= 0.99 * mean holdout C1 rel_rms). holdout_no_collapse_2hits = for each holdout seed, delta_A_hits = A_SBW - A_C1 >= -1. five_seed_mean_relrms_strictly_better = mean5(SBW rel_rms) < mean5(C1 rel_rms) - 1e-12. five_seed_mean_score_strictly_gt_C1 = mean5(SBW score) > mean5(C1 score) + 1e-9. five_seed_mean_mAA_strictly_gt_C1 = mean5(SBW mAA) > mean5(C1 mAA) + 1e-9. no_seed_collapse_2hits_5seed = for every seed in 101/202/303/404/505, delta_A_hits >= -1.",
+  "partial_positive": "sanity_repro_ok AND holdout_gate_all_ok AND five_seed_mean_relrms_strictly_better AND five_seed_metric_mean_not_worse AND (NOT strong_positive) AND (NOT negative). five_seed_metric_mean_not_worse = mean5(SBW score) >= mean5(C1 score) - 1e-9 AND mean5(SBW mAA) >= mean5(C1 mAA) - 1e-9.",
+  "negative": "sanity_repro_ok fails OR holdout_gate_all_ok fails OR holdout_any_collapse_2hits OR holdout_center_materially_worse OR five_seed_mean_materially_worse. Where: holdout_any_collapse_2hits = for either holdout seed, delta_A_hits <= -2. holdout_center_materially_worse = (mean holdout SBW rel_rms > 1.02 * mean holdout C1 rel_rms) OR (any holdout seed SBW rel_rms > 1.05 * same-seed C1 rel_rms). five_seed_mean_materially_worse = (mean5(SBW score) < mean5(C1 score) - 1.9230769230769231 - 1e-9) OR (mean5(SBW mAA) < mean5(C1 mAA) - 1.9230769230769231 - 1e-9) OR (mean5(SBW rel_rms) > 1.02 * mean5(C1 rel_rms) AND (mean5(SBW score) < mean5(C1 score) - 1e-9 OR mean5(SBW mAA) < mean5(C1 mAA) - 1e-9)).",
+  "classification": "strong_positive if all strong conditions hold; else negative if negative condition holds; else partial_positive if partial condition holds; else negative. Report all component booleans, per-seed deltas, holdout pair vs legacy 3-seed comparison, 5-seed means/stds/ranges, low-support group ratios, C1 vs SBW comparisons, and retained best configuration. SBW becomes deterministic main candidate only if strong_positive=True; otherwise EXP-041 C1_v2_budget4800 remains deterministic main configuration and SBW stays partial-positive/exploratory as appropriate.",
+  "no_posthoc": "No threshold/weight/alpha/clip/cap tuning, no seed deletion/selection, no metric-based camera selection or early stopping; if SBW does not beat C1, state explicitly that EXP-041 C1 remains the best deterministic main configuration. All +/-1 hit changes are interpreted with EXP-047 Horn diagnostic context."
+ },
+ "reference_constants": {
+  "holdout_seeds": [404, 505],
+  "legacy_seeds": [101, 202, 303],
+  "all_seeds": [101, 202, 303, 404, 505],
+  "C1_det": {
+   "score_percent": 57.53424657534247,
+   "mAA_percent": 40.38461538461539,
+   "clusterness_percent": 100.0,
+   "A_over_52": [21, 52],
+   "abs_median": 0.02516621637459111,
+   "abs_rms": 0.03609014107330941,
+   "rel_median": 0.005709586716057155,
+   "rel_rms": 0.008717218715371483,
+   "submission_sha256": "4087ba46ed20111c0c688c29125e2850ab4eba1cb9704d9c186bab8f7b63a49a",
+   "comp0_stages_nfev": [4, 5, 94, 82],
+   "comp1_stages_nfev": [4, 21, 474, 2437],
+   "comp0_s4_cost": 6265.536086932116,
+   "comp1_s4_cost": 6259.715868008873
+  },
+  "SBW_det_stored": {
+   "score_percent": 57.53424657534247,
+   "mAA_percent": 40.38461538461539,
+   "clusterness_percent": 100.0,
+   "A_over_52": [21, 52],
+   "abs_median": 0.024952741203119688,
+   "abs_rms": 0.03567433107999918,
+   "rel_median": 0.00588681224166533,
+   "rel_rms": 0.00861048296622649,
+   "submission_sha256": "81271fd4a5b0bb8fa3ce8eb3bda5b97fa109f95d92f44d0bd01bb07fb6efbd33"
+  },
+  "C1_3seed_ref": {
+   "score_percent_mean": 54.83945785315649,
+   "mAA_percent_mean": 37.820512820512825,
+   "rel_rms_mean": 0.007885326255960641
+  },
+  "SBW_3seed_ref": {
+   "score_percent_mean": 56.80333854981742,
+   "mAA_percent_mean": 39.743589743589745,
+   "rel_rms_mean": 0.007701256623908523
+  },
+  "EXP-043_holdout_C1_ref": {
+   "404": {"score_percent": 47.05882352941176, "mAA_percent": 30.76923076923077, "clusterness_percent": 100.0,
+           "A_over_52": [16, 52], "abs_median_m": 0.02527776258628518, "abs_rms_m": 0.037161196681400034,
+           "rel_median": 0.005734893768934519, "rel_rms": 0.008912857418968915,
+           "rotation_median_deg": 0.4116592125483391, "rotation_rms_deg": 0.43360519855885465,
+           "submission_sha256": "169d6fbffcc0ce6796287fb88b7df27b7eb247cdccb2ea26132b1e9c550326f8",
+           "comp0_stages_nfev": [3, 5, 134, 96], "comp1_stages_nfev": [4, 6, 545, 2011],
+           "comp0_s4_cost": 4226.56983859273, "comp1_s4_cost": 4049.0005261521055,
+           "selection": {"comp0": {"n_tracks": 2000, "n_obs": 8311, "sha16": "97118744955ef8ea"},
+                         "comp1": {"n_tracks": 2000, "n_obs": 7444, "sha16": "f286b89dc59e8a0b"}}},
+   "505": {"score_percent": 53.52112676056338, "mAA_percent": 36.53846153846153, "clusterness_percent": 100.0,
+           "A_over_52": [19, 52], "abs_median_m": 0.02482595064477076, "abs_rms_m": 0.03349668056624465,
+           "rel_median": 0.006092710915595882, "rel_rms": 0.008111393277917007,
+           "rotation_median_deg": 0.42211115163932783, "rotation_rms_deg": 0.4556981370225245,
+           "submission_sha256": "574f52bb15907edd6e77943b7274ceb8f6e4c6838845970af570c96882d788ee",
+           "comp0_stages_nfev": [3, 5, 126, 194], "comp1_stages_nfev": [4, 6, 528, 1847],
+           "comp0_s4_cost": 4576.3498663324235, "comp1_s4_cost": 3778.828405971603,
+           "selection": {"comp0": {"n_tracks": 2000, "n_obs": 8266, "sha16": "a00d918378ee1079"},
+                         "comp1": {"n_tracks": 2000, "n_obs": 7422, "sha16": "115d2477960dc8ce"}}}
+  },
+  "stored_csv_sha256": {
+   "C1_det": "4087ba46ed20111c0c688c29125e2850ab4eba1cb9704d9c186bab8f7b63a49a",
+   "C1_seed101": "6615eddfe70958376dbcf5477c953f3f45d10bf470342db6bf4c9eb51e5ec55f",
+   "C1_seed202": "5817429894a3a895ab25735b7783b99b34d1faf1af214865c196011e0a7fba57",
+   "C1_seed303": "5d3040cec4793b54b057342d05e518252a5f5c5aa36481eabdef6bd79919c793",
+   "SBW_det": "81271fd4a5b0bb8fa3ce8eb3bda5b97fa109f95d92f44d0bd01bb07fb6efbd33",
+   "SBW_seed101": "63730a19cad44b4a3ea729895cfb71f734508c57faee763cb9e19424eb33d261",
+   "SBW_seed202": "e0b894dd808a71f1d0fb22be2b35fa73b14be4d29cbb48ee9c88eb630b0610cd",
+   "SBW_seed303": "1474d78513acc286b176d474426189b22729fbdf1b06a35976eb8e7db96e9cc9",
+   "C1_seed404": "169d6fbffcc0ce6796287fb88b7df27b7eb247cdccb2ea26132b1e9c550326f8",
+   "C1_seed505": "574f52bb15907edd6e77943b7274ceb8f6e4c6838845970af570c96882d788ee"
+  },
+  "COLMAP_reference": {"pinhole_score": 42.42, "pinhole_mAA": 26.92, "simple_radial_score": 61.94, "simple_radial_mAA": 44.87, "clusterness": 100.0}
+ },
+ "resource_budget": {"cpu_threads": 4, "target_total_wall_s": [360, 540], "hard_max_wall_s": 720, "gpu": "none", "kaggle_submission": false, "required_runs": ["C1_seed404", "SBW_seed404", "C1_seed505", "SBW_seed505"], "archive_runs_verified_not_rerun": ["C1_det", "SBW_det", "C1_seed101", "SBW_seed101", "C1_seed202", "SBW_seed202", "C1_seed303", "SBW_seed303"]},
+ "outputs": ["work/experiments/EXP-049_sbw_extended_seeds.py", "work/experiments/EXP-049_preregistration.json", "work/experiments/EXP-049_results.json", "work/experiments/EXP-049_analysis.log", "work/experiments/EXP-049_runs_summary.csv", "work/experiments/EXP-049_submission_C1_seed404.csv", "work/experiments/EXP-049_submission_SBW_seed404.csv", "work/experiments/EXP-049_submission_C1_seed505.csv", "work/experiments/EXP-049_submission_SBW_seed505.csv", "work/experiments/EXP-049_report.md", "learning/experiments/EXPERIMENT_LOG.md append-only EXP-049 row"]
+}

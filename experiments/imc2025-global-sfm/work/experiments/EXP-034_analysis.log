@@ -1,0 +1,82 @@
+========================================================================================================
+EXP-034: Global SfM stage C -- translation directions, Translation Averaging (linear + robust nonlinear), camera centers
+started UTC: 2026-12-22T10:13:58Z
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 cv2=4.13.0 scipy=1.15.3
+threads: OMP=4 MKL=4 cv2.getNumThreads()=4 cpus=16
+EXP-033 reference script: work\experiments\EXP-033_rotation_averaging.py sha256=732782ab760303370d77c9c9f3c8499b18124c38e87ac9b0dda565181ca4e467
+pre-registration: work\experiments\EXP-034_preregistration.json sha256=8f823d60c997d400285010f6275c74b5ec6a5111258b1681bab161c83cafa897
+========================================================================================================
+
+[1] Convention / algorithm sanity checks
+  synthetic 3D direction convention: passed=True n_pairs=5 min_depth=7.07 max_R_ab_vs_gt=0.0000 deg max_t_ab_err=0.0000 deg max_d_world_err=0.0000 deg wrong_sign_min=180.00 deg wrong_RaT_min=8.60 deg R_ab_transpose_wrong_min=24.86 deg pose_roundtrip=8.88e-16
+  synthetic TA exact: passed=True linear rel med=1.89e-15 max=6.79e-15 sign_flipped=False edge med 0.0000->0.0000 deg nl nfev=1
+  synthetic TA one low-weight outlier edge (w=10.0): passed=True linear rel med=0.1217 -> nonlinear rel med=0.0021 max=0.0099; outlier edge resid=120.29 deg; inlier med=0.031 deg; nfev=34
+
+[2] ETs data load + EXP-033 Stage A/B reuse (primary K recon_pinhole)
+  ETs images=22 keypoints=89943 stored_pairs=157 raw_matches=68914 K recon_pinhole primary=21 fallback=1 sha_kp=a5b3f9aca75e sha_mt=022876f4ae21
+  Stage A: pairs=157 degenerate=0 reliable=96 time=0.562s; reliable same/cross/outlier=69/22/5 (category eval only)
+    reliable same-scene rel rot err med=2.098 deg, t_dir cam-frame err med=2.387 deg (GT eval only)
+  Stage B RA: reliable_edges=96 comps=[(21, 96, False, {'another_ET': 10, 'ET': 9, 'outliers': 2}), (1, 0, True, {'outliers': 1})] time=0.074s
+    RA global rotation err (per-scene aligned): overall med=1.481 deg (EXP-033 stored 1.481, diff 0.0000); root-gauge max |dR| vs EXP-033=4.96e-10 over 21 images -> ra_reuse_passed=True
+    RA [another_ET] estimated=10/10 median=1.275 p90=2.292 max=7.295 deg
+    RA [ET] estimated=9/9 median=1.889 p90=2.063 max=2.402 deg
+
+[3] Stage C: rotation-consistent edges -> components -> linear spectral init -> robust nonlinear refinement
+  Edge filter (GT-free): reliable=96 -> residual<5.0deg: 57 (by GT category eval only={'same_scene': 56, 'cross_scene': 0, 'outlier_involved': 1}); components before 2-core: [(0, 11), (1, 9), (2, 1), (3, 1)]
+  comp0: nodes 11->10 edges 32->31 scenes(GT eval only)={'another_ET': 10} root=another_et_another_et002.png pruned=['outliers_out_et003.png']
+    linear: eigs=[0.000989, 0.006555, 0.05574] gap=0.005566; sign_flipped=False oriented_cos=0.99963; dir resid med/p90/max=1.433/2.930/3.386 deg
+    nonlinear: success=True status=2 nfev=24 njev=15 nparams=27 cost 0.011547->0.0090186 (scipy=0.0090186, decreased=True) time=0.012s; dir resid med/p90/max=1.083/2.703/3.676 deg; center change RMS=0.1183 max=0.2780
+  comp1: nodes 9->9 edges 25->25 scenes(GT eval only)={'ET': 9} root=et_et001.png pruned=[]
+    linear: eigs=[0.001592, 0.018636, 0.253851] gap=0.017044; sign_flipped=False oriented_cos=0.99944; dir resid med/p90/max=1.641/3.489/4.612 deg
+    nonlinear: success=True status=3 nfev=27 njev=13 nparams=24 cost 0.010742->0.0074598 (scipy=0.0074598, decreased=True) time=0.009s; dir resid med/p90/max=1.225/3.520/5.122 deg; center change RMS=0.0333 max=0.0944
+  Stage C centers recovered for 19/22 images; without centers (outliers/pruned/isolated)=['outliers_out_et001.png', 'outliers_out_et002.png', 'outliers_out_et003.png']
+    user scene cluster0: 10 images, GT eval composition={'another_ET': 10}
+    user scene cluster1: 9 images, GT eval composition={'ET': 9}
+
+[4] Evaluation (GT eval only): Umeyama center errors + third_party metric.py
+
+  --- LINEAR translation averaging ---
+    [another_ET] centers=10/10 sceneRMS=3.9249 | abs err med/mean/p90/max=0.5141/0.5884/0.8811/1.0696 rms=0.6359 | rel med=0.1310 rms=0.1620 | Horn mAA=0.0 hits={'0.002': 0, '0.005': 0, '0.008': 1, '0.01': 1, '0.02': 3, '0.04': 3} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+    [ET] centers=9/9 sceneRMS=4.4077 | abs err med/mean/p90/max=0.1324/0.1186/0.1621/0.1717 rms=0.1256 | rel med=0.0300 rms=0.0285 | Horn mAA=0.0 hits={'0.002': 0, '0.005': 1, '0.008': 1, '0.01': 1, '0.02': 3, '0.04': 3} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+    [overall] n=19 abs med/mean/p90/max=0.2779/0.3658/0.8097/1.0696 rms=0.4694 | rel med=0.0708 rms=0.1192
+    metric.score ETs-only: score=0.0000% mAA=0.0000% clusterness=100.0000% (A=0/52, cluster 19/19; crosscheck=True diff=0.00e+00)
+      metric best match GT[ET] <-> user[cluster1]: n_common=9 user_scene_sum=9 mAA=0.0000 hits={'0.002': 0, '0.005': 1, '0.008': 1, '0.01': 1, '0.02': 3, '0.04': 3} beyond_to_dec=0
+      metric best match GT[another_ET] <-> user[cluster0]: n_common=10 user_scene_sum=10 mAA=0.0000 hits={'0.002': 0, '0.005': 0, '0.008': 1, '0.01': 1, '0.02': 3, '0.04': 3} beyond_to_dec=0
+
+  --- NONLINEAR translation averaging ---
+    [another_ET] centers=10/10 sceneRMS=3.9249 | abs err med/mean/p90/max=0.1944/0.2412/0.4791/0.4820 rms=0.2756 | rel med=0.0495 rms=0.0702 | Horn mAA=0.0 hits={'0.002': 2, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 3} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+    [ET] centers=9/9 sceneRMS=4.4077 | abs err med/mean/p90/max=0.1531/0.1848/0.3260/0.5382 rms=0.2307 | rel med=0.0347 rms=0.0523 | Horn mAA=0.041666666666666664 hits={'0.002': 1, '0.005': 1, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 4} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+    [overall] n=19 abs med/mean/p90/max=0.1640/0.2145/0.4795/0.5382 rms=0.2553 | rel med=0.0375 rms=0.0624
+    metric.score ETs-only: score=3.7736% mAA=1.9231% clusterness=100.0000% (A=1/52, cluster 19/19; crosscheck=True diff=0.00e+00)
+      metric best match GT[ET] <-> user[cluster1]: n_common=9 user_scene_sum=9 mAA=0.0417 hits={'0.002': 1, '0.005': 1, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 4} beyond_to_dec=1
+      metric best match GT[another_ET] <-> user[cluster0]: n_common=10 user_scene_sum=10 mAA=0.0000 hits={'0.002': 2, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 3} beyond_to_dec=0
+
+[5] Diagnostics (GT eval only): world direction errors, oracle solver exactness, direction-noise floor
+  kept-edge aligned world direction error after RA: overall med/p90/max=2.14/4.48/6.93 deg (n=56); Stage-A cam-frame t err kept same-scene med=2.03 deg
+    [another_ET] kept edges=31 aligned world dir err med/p90/max=2.15/4.70/6.93 deg
+    [ET] kept edges=25 aligned world dir err med/p90/max=2.07/4.25/6.43 deg
+  oracle [comp0/another_ET] GT dirs: linear rel_med=2.95e-14, nonlinear rel_med=2.95e-14 | real data rel_med linear=0.1310 -> nonlinear=0.0495 | noisy GT dirs: sigma=1.0deg mean rel_med=0.0153; sigma=2.0deg mean rel_med=0.0703; sigma=3.0deg mean rel_med=0.0821
+  oracle [comp1/ET] GT dirs: linear rel_med=3.81e-14, nonlinear rel_med=3.81e-14 | real data rel_med linear=0.0300 -> nonlinear=0.0347 | noisy GT dirs: sigma=1.0deg mean rel_med=0.0126; sigma=2.0deg mean rel_med=0.0414; sigma=3.0deg mean rel_med=0.0592
+  EXP-033 linear reproduction: centers compared=19 max|diff| (up to global sign)=4.92e-10; eval compare={"another_ET": {"exp033_abs_median": 0.5140861993296484, "this_linear_abs_median": 0.5140861993296484, "abs_diff": 0.0, "exp033_rel_median": 0.13097941530702983, "this_linear_rel_median": 0.13097941530702983}, "ET": {"exp033_abs_median": 0.1323864222137924, "this_linear_abs_median": 0.1323864222137924, "abs_diff": 0.0, "exp033_rel_median": 0.030035176778554742, "this_linear_rel_median": 0.030035176778554742}}
+
+  --- comparison ---
+  overall: median abs 0.2779 -> 0.1640 (reduction 41.0%); RMS abs 0.4694 -> 0.2553 (reduction 45.6%); median rel 0.0708 -> 0.0375; RMS rel 0.1192 -> 0.0624
+    [another_ET] abs med 0.5141->0.1944; rel med 0.1310->0.0495 (ratio 0.38); rel rms 0.1620->0.0702 (ratio 0.43); Horn mAA 0.0000->0.0000
+    [ET] abs med 0.1324->0.1531; rel med 0.0300->0.0347 (ratio 1.16); rel rms 0.0285->0.0523 (ratio 1.84); Horn mAA 0.0000->0.0417
+  metric ETs-only: linear score=0.00% mAA=0.00% cluster=100.00% -> nonlinear score=3.77% mAA=1.92% cluster=100.00% | COLMAP pinhole reference 42.42%/26.92%/100%
+
+[6] Optional stairs hard control (Stage A+B only; EXP-033 settings; no TA if RA trigger not met)
+  stairs: images=51 reliable_edges=175 (same/cross eval=[111, 64]) RA global rot err med=22.17 deg p90=167.42; components=[(50, 175, {'stairs_split_1': 27, 'stairs_split_2': 23}), (1, 0, {'stairs_split_1': 1})]; stage_c_triggered=False -> stage C trigger not met (RA global median >= 10 deg): translation averaging skipped; stairs RA failure reproduces EXP-033
+
+[7] Pre-registered criteria
+  sanity_all=True ra_ok=True center_overall_significant=True (median_abs_reduction=41.0%>=20%, rms_abs_reduction=45.6%>=20%) scene_guard=True {'another_ET': {'ratio': 0.37816499763393646, 'ok': True}, 'ET': {'ratio': 1.1561132636156317, 'ok': True}} metric_nonzero=True -> verdict=POSITIVE
+
+[8] Resources / cleanup / integrity
+  total wall=6.00s; timings: sanity_s=0.023s, load_ETs_s=0.027s, stage_a_s=0.564s, stage_b_s=0.074s, stage_c_total_s=0.024s, evaluation_s=0.114s, diagnostics_s=0.389s, stairs_control_s=4.408s, cleanup_s=0.000s
+  resources: {"wall_s": 5.995267800000875, "n_samples": 53, "proc_cpu_percent_mean": 98.88867924528303, "proc_cpu_percent_max": 129.0, "sys_cpu_percent_mean": 8.364150943396227, "sys_cpu_percent_max": 16.4, "rss_max_mb": 119.46875, "rss_mean_mb": 110.87418926886792, "peak_wset_max_mb": 119.47265625, "cpu_user_s": 5.578125, "cpu_system_s": 0.5}
+  cleanup: removed_files=['work/experiments/EXP-034_tmp/gt_ETs.csv', 'work/experiments/EXP-034_tmp/th_ETs.csv'] removed_bytes=5559 tmp_dir_removed=True
+  integrity protected: files before=150 after=150 all_unchanged=True added=[] removed=[] changed=[]
+  integrity all targets (incl. EXP-033 artifacts/__pycache__): files before=157 after=157 all_unchanged=True added=[] removed=[] changed=[]
+  EXPERIMENT_LOG untouched by script: True
+
+[9] Done. Results JSON: work/experiments/EXP-034_results.json

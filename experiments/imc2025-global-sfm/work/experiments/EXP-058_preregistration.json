@@ -1,0 +1,129 @@
+{
+  "experiment_id": "EXP-058",
+  "title": "Radial-K-Reinit SBW-2000: GT-free SBW_det radial intrinsics for Stage A/RA/TA re-initialization + unchanged SBW-2000 radial BA (ETs, deterministic + 5 seeds)",
+  "date_utc": "2026-12-28",
+  "status": "PREREGISTERED (frozen before any EXP-058 real-data Stage A/RA/TA/BA computation; do not edit)",
+  "environment": {
+    "device": "CPU only (no GPU)",
+    "threads": {"OMP_NUM_THREADS": 4, "MKL_NUM_THREADS": 4, "OPENBLAS_NUM_THREADS": 4, "NUMEXPR_NUM_THREADS": 4, "cv2.setNumThreads": 4},
+    "python": "tools/run_env.ps1",
+    "kaggle_submission": false,
+    "external_weights": false
+  },
+  "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for evaluation/metric/Horn diagnostics and verdict quantities (score/mAA/clusterness/A, center/rotation errors, per-camera, low-support, spread GT error). GT never participates in K construction, Stage A edge selection, RA, TA edge filtering/components/2-core, tracks/triangulation, sampling, pinhole init, radial BA variables/residuals/loss/bounds/init/stopping, SBW weights/alpha, or submission generation.",
+  "allowed_writes": ["work/experiments/EXP-058_radial_k_reinit_sbw.py", "work/experiments/EXP-058_preregistration.json", "work/experiments/EXP-058_results.json", "work/experiments/EXP-058_analysis.log", "work/experiments/EXP-058_runs_summary.csv", "work/experiments/EXP-058_submission_RadialKReinit_det.csv", "work/experiments/EXP-058_submission_RadialKReinit_seed101.csv", "work/experiments/EXP-058_submission_RadialKReinit_seed202.csv", "work/experiments/EXP-058_submission_RadialKReinit_seed303.csv", "work/experiments/EXP-058_submission_RadialKReinit_seed404.csv", "work/experiments/EXP-058_submission_RadialKReinit_seed505.csv", "work/experiments/EXP-058_report.md", "work/experiments/EXP-058_tmp (temporary only, cleaned at end)", "learning/experiments/EXPERIMENT_LOG.md (append one EXP-058 row after run)"],
+  "forbidden_changes": ["core/source files", "data/", "work/featureout/", "learning/notes/", "learning/PROGRESS.md", "learning/experiments/INITIAL_REVIEW.md", "learning/experiments/EXPERIMENT_SESSION.md", "EXP-033..057 archived scripts/results/CSV/reports", "EXPERIMENT_LOG.md other than one appended EXP-058 row"],
+  "reuse": {
+    "features_matches": "work/featureout/ETs/{keypoints.h5,matches.h5} read-only; canonical key1>key2 orientation swap as EXP-033/038/048",
+    "primary_K": "EXP-033 recon_pinhole per-image SIMPLE_PINHOLE (21 legal recon cameras + 1 fallback DB prior), exactly base.Kinfo prepared by EXP-038.prepare_static",
+    "pipeline_modules": "EXP-056 module read-only (loads EXP-048/046/045/044/041/040/039/038/037/035/034/033); no module file modified",
+    "archives": "EXP-041/048/049/051/056/057 results JSON + EXP-048/049 submission CSVs read-only for baseline verification/comparison; EXP-048 SBW_det archived intrinsics k_per_node + f_ratio_per_node for radial K",
+    "unchanged": "Stage A raw>=15, 5-point E RANSAC (prob 0.999, threshold 4/sqrt(f_a f_b), maxIters 1000, RNG seed 20261222), recoverPose cheirality, reliability nE>=30 & nE/raw>=0.5 & nvalid/nE>=0.8; Stage B root=max weighted degree, Kruskal max spanning tree, soft_l1 f_scale=0.05 rad, max_nfev 200, xtol=ftol=gtol=1e-10; Stage C post-RA residual<5deg edge filter, connected components, iterative <=1-degree 2-core pruning, linear spectral TA with oriented-sign canonicalization + nonlinear soft_l1 oriented unit-direction TA (f_scale 0.05 rad, max_nfev 200, tol 1e-10); conflict-aware union-find tracks (edges sorted by -nvalid, a, b; image-set conflict rejection), DLT triangulation with positive depth, track RMS <20px, max pairwise parallax >=2deg; selection rules baseline_top2000 = sort (len>=3, -length, -parallax, rms, track_id) top 2000 and random_uniform_multiview_2000 = np.random.default_rng([seed,cid]).choice(pool_len>=3, 2000, replace=False), sorted indices, track_id order; SBW-2000 BA = S1 intrinsics cap60 / S2 pose+points cap150 / S3 joint all cap1500 (unweighted) -> V2 base weights after S3 (r>8px 1/(1+((r-8)/4)^2), floor 0.02, per-image >=0.80 guard, per-track >=2 obs w>=0.5 guard) -> SBW W_i=sum_j w_ij, n_ref=median_i W_i, alpha_i=clip(sqrt(n_ref/W_i),0.5,2.0), w'_ij=alpha_i w_ij, frozen; no post-scale guard; weighted S4 joint all cap4800; sqc per-image f+k (s=f/f0,q=s*k, r0_sq from unchanged EXP-037/038 compute_r0 code path), soft_l1 f_scale=4px, scipy trf x_scale='jac', xtol=ftol=gtol=1e-7, bounds unchanged; no obs/track deletion; no threshold/budget grid; no extra variants."
+  },
+  "baseline_references_frozen": {
+    "SBW_det_archive": {
+      "source": "EXP-048_results.json runs.SBW_det; CSV EXP-048_submission_SBW_det.csv",
+      "score_percent": 57.53424657534247,
+      "mAA_percent": 40.38461538461539,
+      "clusterness_percent": 100.0,
+      "A_over_52": [21, 52],
+      "abs_median_m": 0.024952741203119688,
+      "abs_rms_m": 0.03567433107999918,
+      "rel_median": 0.00588681224166533,
+      "rel_rms": 0.00861048296622649,
+      "rot_median_deg": 0.3281729150568714,
+      "worst_abs_camera": "et_et004.png",
+      "worst_abs_mm": 69.7754817539989,
+      "worst_rot_camera": "et_et008.png",
+      "worst_rot_deg": 0.6672716272868754,
+      "low_support_6_mean_abs_mm": 34.089,
+      "submission_sha256": "81271fd4a5b0bb8fa3ce8eb3bda5b97fa109f95d92f44d0bd01bb07fb6efbd33"
+    },
+    "SBW_5seed_archive": {
+      "seeds": [101, 202, 303, 404, 505],
+      "source": "SBW_seed101/202/303 from EXP-048_results.json; SBW_seed404/505 from EXP-049_results.json",
+      "score_percent_mean": 55.048186704769684,
+      "score_percent_std_ddof0": 3.8903811614806476,
+      "mAA_percent_mean": 38.07692307692307,
+      "mAA_percent_std_ddof0": 3.7289845057048674,
+      "A_hits_mean": 19.8,
+      "A_hits_std_ddof0": 1.9390719429665315,
+      "abs_median_mm_mean": 23.822909169600833,
+      "abs_rms_mm_mean": 32.674930976661146,
+      "rel_median_pct_mean": 0.5555428468836657,
+      "rel_rms_pct_mean": 0.793762266975703,
+      "rel_rms_pct_std_ddof0": 0.044126196955412934,
+      "rot_median_deg_mean": 0.35537990128482544,
+      "rot_median_deg_std_ddof0": 0.06080863110977295,
+      "per_seed": {
+        "101": {"score_percent": 61.33333333333333, "mAA_percent": 44.230769230769226, "A": 23, "abs_median_m": 0.020745402499525372, "abs_rms_m": 0.02991497310133271, "rel_median": 0.004706614326424484, "rel_rms": 0.0073366681383577916, "rot_median_deg": 0.31819851512229197, "sha256": "63730a19cad44b4a3ea729895cfb71f734508c57faee763cb9e19424eb33d261"},
+        "202": {"score_percent": 53.52112676056338, "mAA_percent": 36.53846153846153, "A": 19, "abs_median_m": 0.02602523549221327, "abs_rms_m": 0.031699498470797706, "rel_median": 0.0061827161113869825, "rel_rms": 0.007659702454614762, "rot_median_deg": 0.35114762184262355, "sha256": "e0b894dd808a71f1d0fb22be2b35fa73b14be4d29cbb48ee9c88eb630b0610cd"},
+        "303": {"score_percent": 55.55555555555556, "mAA_percent": 38.46153846153847, "A": 20, "abs_median_m": 0.02297750603439462, "abs_rms_m": 0.03295628682732262, "rel_median": 0.005213022937947866, "rel_rms": 0.008107399278753018, "rot_median_deg": 0.2645459895812724, "sha256": "1474d78513acc286b176d474426189b22729fbdf1b06a35976eb8e7db96e9cc9"},
+        "404": {"score_percent": 49.275362318840585, "mAA_percent": 32.69230769230769, "A": 17, "abs_median_m": 0.024518432056727362, "abs_rms_m": 0.03602966071768834, "rel_median": 0.005562620613521406, "rel_rms": 0.008649201466131361, "rot_median_deg": 0.41470037994848735, "sha256": "080f13fce5d0335129a70d1b8da83223391254f8c3a97dbd5155d97432174941"},
+        "505": {"score_percent": 55.55555555555556, "mAA_percent": 38.46153846153847, "A": 20, "abs_median_m": 0.024847969765143543, "abs_rms_m": 0.032774235766164374, "rel_median": 0.0061121683549025495, "rel_rms": 0.007935142010928221, "rot_median_deg": 0.42830699992945187, "sha256": "b2e6fc67bb562dd617ad38bdba2d1c80193d90cefffc1fd9518c9135104a105f"}
+      }
+    },
+    "other_references": {
+      "C1_det": {"score_percent": 57.53424657534247, "mAA_percent": 40.38461538461539, "rel_rms": 0.008717218715371483, "abs_median_m": 0.02516621637459111, "abs_rms_m": 0.03609014107330941, "rot_median_deg": 0.29964364023598555},
+      "C1_5seed": {"score_percent_mean": 53.01966476988893, "mAA_percent_mean": 36.15384615384615, "rel_rms_mean": 0.00813604589295357},
+      "EXP-056 ConsensusInit_SBW_det": {"score_percent": 55.55555555555556, "mAA_percent": 38.46153846153847, "rel_rms": 0.008896, "rot_median_deg": 0.33761746201710696, "note": "negative; inherited gauge trace artifact"},
+      "EXP-057 Consensus_Direct_SBW": {"score_percent": 57.53424657534247, "mAA_percent": 40.38461538461539, "rel_rms": 0.008446241351210699, "rot_median_deg": 0.34832386266767945, "note": "partial_positive"},
+      "COLMAP_simple_radial_historical": {"score_percent": 61.94, "mAA_percent": 44.87},
+      "COLMAP_EXP051_3attempt_mean": {"score_percent": 60.6238, "mAA_percent": 43.5897, "rel_rms_pct": 0.8416, "rot_median_deg": 0.1508},
+      "COLMAP_pinhole_historical": {"score_percent": 42.42, "mAA_percent": 26.92},
+      "EXP-033_primary_RA_median_deg": 1.4810008090777305,
+      "EXP-033_EXP025radial_sensitivity_RA_median_deg": 0.925,
+      "EXP-034_nonlinear_TA_rel_median": 0.0375,
+      "EXP-034_nonlinear_TA_rel_rms": 0.0624,
+      "EXP-056_original_pinhole_jointR_preBA_det": {"score_percent": 34.920634920634924, "mAA_percent": 21.153846153846153, "abs_median_m": 0.030639483743699517, "abs_rms_m": 0.04911349476478532, "rel_median": 0.007806359461296595, "rel_rms": 0.011603692093001874, "rot_median_deg": 0.3038098790231885, "rot_rms_deg": 0.37016320477976}
+    },
+    "low_support_fixed_group": ["another_et_another_et008.png", "another_et_another_et009.png", "another_et_another_et010.png", "et_et000.png", "et_et003.png", "et_et004.png"],
+    "component_structure": {"comp0": "another_ET 10 nodes", "comp1": "ET 9 nodes", "outliers": 3}
+  },
+  "hypotheses": {
+    "H0_baseline_and_K_sanity": "Baseline checks all pass: static sanity; primary RA/TA/pools reproduction (RA median 1.481deg, keep_edges 57, pools comp0 6227 valid/3733 len>=3, comp1 6390/3696); 6 archived SBW-2000 CSV verification (sha256 + format + official metric + centers/rotations + stored all-stage status2/FD); fresh primary selection reproduction 12/12 (det+5 seeds); SBW_det f_final/k recovery exact; radial K construction legal for all 22 images with 19 SBW_det nodes accepted as SIMPLE_RADIAL without fallback and 3 non-SBW nodes inheriting primary K; normalization/distortion mapping finite/bounded/invertible.",
+    "H1_radialK_improves_RA_TA_init": "Using SBW_det radial K (GT-free) in Stage A/B improves the global rotation initialization vs primary pinhole K: new RA global median rotation error < primary 1.481deg (expected toward EXP-033 EXP-025-radial sensitivity 0.925deg); new Stage C TA centers are not materially worse than primary (rel median/RMS comparable or better; EXP-034 ref ~3.75%/6.24%), and GT-free component extraction yields the same 2 pure scene components (10+9 nodes).",
+    "H2_deterministic_improves_rotation_center_metric": "With the new RA/TA initialization and the exact unchanged SBW-2000 tracks/sampling/S1-S4/V2/SBW pipeline, deterministic RadialK-Reinit converges strictly all stages (success=True,status=2,non-cap), preserves all tracks/obs/coverage/weights, and improves the known rotation shortfall (rotMed <= 0.3282deg) while keeping/improving center relRMS <= 0.8610% and metric >= 57.5342%/40.3846% (at least one strict improvement).",
+    "H3_multiseed_robust_and_consistent": "The radial-K reinit is not a single-run/seed artifact: 5 seeds 101/202/303/404/505 all converge strictly and pass gates, no seed has >=2-hit collapse vs same-seed SBW-2000 (Delta A >= -1); 5-seed mean score > 55.0482%, mean mAA > 38.0769%, mean relRMS <= 0.7938%, and at least one of overall center (relRMS) or rotation (rotMed) shows stable improvement (mean better than SBW and >=4/5 seeds better than same-seed SBW).",
+    "H4_horn_discrete_and_negative_reporting": "Phi +-1 hit changes are explained per EXP-047 by Horn threshold/triplet boundary crossings (1 hit = 1/52 = 1.9231pp); continuous center/rotation errors are the primary evidence. If RadialK-Reinit fails gates or gives no gain, report honestly and keep EXP-048/049 SBW-2000 as the main candidate."
+  },
+  "fixed_design": {
+    "radial_K_construction": {
+      "rule": "For each of the 19 SBW_det BA nodes (comp0 10 + comp1 9): candidate SIMPLE_RADIAL camera with width/height from DB/primary K dims, cx/cy from primary Kinfo (prior center; equal to DB prior), f = f_ratio_per_node * primary_Kinfo.f (i.e. archived f_final), k = archived k_per_node. For the 3 images that are not SBW_det nodes (outliers): inherit the primary Kinfo camera unchanged (SIMPLE_PINHOLE or prior fallback). No GT is used to correct K.",
+      "legality": "E33.check_camera_legal(candidate, dims_ref=(DB width,height)): finite f>0, 0<cx<W, 0<cy<H, 0.25W<=cx<=0.75W, 0.25H<=cy<=0.75H, f_ratio_vs_1.2max in [0.3,1.5], |k|<=1.0, SIMPLE_RADIAL invertible corners for k<0 (r_d/rd_max<=0.90). If illegal, fallback chain recon pinhole -> DB prior pinhole (same as E33.build_k_variant). K gate requires all final cameras legal, all 19 radial nodes accepted without fallback, and 3 non-SBW nodes legal inherited primary K.",
+      "mapping_validation": "E33.normalise_keypoints with cv2.undistortPointsIter(K,[k,0,0,0],count+eps 100 iters,1e-12) for radial nodes. Checks: all normalized keypoints finite; max normalized radius <2.0; forward projection x_d=x(1+k r^2), u=f*x_d+cx reproduces raw keypoints max abs err <1e-4 px; 6x6 full-image pixel grid undistort->forward max err <1e-4 px; corner radial scale 1+k r_corner^2 positive for all images; keypoints within image bounds. GT-free.",
+      "f_final_recovery_check": "Recovered f_final = f_ratio_per_node * primary_Kinfo.f must reproduce archived SBW_det ba[comp].f_final_stats min/max/mean within 1e-9."
+    },
+    "stage_A_RA_TA_reinit": {
+      "stage_A": "Reuse E33.stage_a_run / estimate_relative_pose with radial-K normalized keypoints (kp_norm_rad) and Kinfo_rad; identical raw>=15, 5-point E RANSAC parameters/seed, recoverPose, reliability rule and pair directions (key1>key2 swap). rel_edges = reliable edges. GT used only for eval stats.",
+      "stage_B": "Reuse E33.rotation_averaging(names, rel_edges, loss=E33.LOSS, f_scale=E33.F_SCALE_RAD, max_nfev=E33.MAX_NFEV): root=max weighted degree, Kruskal maximum spanning tree, soft_l1 f_scale=0.05 rad. Component structure recorded (GT-free).",
+      "stage_C_TA": "Identical GT-free rule: keep reliable edges with post-RA residual <5deg; connected components over nodes with rotations; iterative removal of degree<=1 nodes (2-core); skip components with <3 nodes or no edges; per surviving component d_ab = -R_b^T t_ab (unit world direction), weights w_e=n_valid, linear spectral TA (E34.ta_linear_component with oriented-sign canonicalization) then nonlinear soft_l1 oriented unit-direction refinement (E34.ta_nonlinear_component, f_scale=0.05 rad, max_nfev 200, tol 1e-10). Valid components are relabeled sequentially 0..K-1 sorted by first node name (expected exactly comp0=another_ET 10 nodes, comp1=ET 9 nodes, identical node sets to baseline pre-registered component_structure). Component node sets/edges are fully determined by GT-free filter, not by GT.",
+      "sanity": "RA optimization components success=True and cost decreased; TA nonlinear success=True and cost decreased; components same node sets as baseline; fingerprinted in results."
+    },
+    "tracks_sampling_BA_downstream": {
+      "K_choice": "RECOMMENDED AND FIXED: Stage A/RA use radial K; TA center initialization uses new RA/TA directions (from radial-K Stage A t_ab + radial-K RA rotations); tracks conflict-aware construction, DLT triangulation, observation normalization and pinhole jointR BA initialization use NEW RA rotations + NEW TA centers + ORIGINAL primary K (base.Kinfo, base.kp_norm); radial BA f0 = primary Kinfo.f and k init = 0 with unchanged sqc per-image f+k model. Thus the ONLY change vs SBW-2000 is the Stage A/RA/TA-derived initialization (RA rotations + TA centers feeding tracks triangulation/DLT points and pinhole camera init); all subsequent BA model/weights/parameters are exactly SBW-2000. No radial K is used in tracks/BA observations.",
+      "tracks": "M38.build_tracks_pool on new comp_records with base kp_norm/Kinfo, new RA rotations and new TA centers: identical edge sorting, union-find conflict rejection, track length>=2, depth>DEPTH_MIN, RMS<20px, parallax>=2deg gates, canonical track_id enumeration. Record pool/invalid counts, valid obs RMS/parallax/min-depth, and pool change vs baseline; flag if valid points or len>=3 pool decreases by >10% (recorded, not used to tune K).",
+      "selection": "det = baseline_top2000; seeds 101/202/303/404/505 = random_uniform_multiview_2000 with same seed on the new pools via M39.select_tracks_039. No other selection change.",
+      "pinhole_init": "M39.build_pinhole_context on new pipe (new comp_records, new RA/TA centers) with original primary K: EXP-035 BA_fixedR then BA_jointR (same caps/params), then M39.make_init_state_jointR (f=f0 primary, k=0); r0_sq via unchanged M38.compute_r0_exp037_code.",
+      "BA": "M46.prepare_s3_046(sel_mode, seed, base, pipe_rad) -> fresh pinhole jointR + S1(60)/S2(150)/S3(1500) + V2 weights; then M48.solve_branch_sbw_048(shared, base) = SBW alpha + weighted S4 cap4800. No filtering, no deletion, no threshold/budget/alpha grid, no metric-based early stop/selection."
+    },
+    "runs": ["RadialKReinit_det (baseline_top2000) + RadialKReinit_seed101/202/303/404/505 (random_uniform_multiview_2000). Same 6 runs compared to archived SBW-2000 det + same 5 seeds (paired)."],
+    "gauge_gate_rule": "Stable geodesic root-rotation check: D=R_final[root]^T R_init[root], theta=degrees(atan2(0.5*||vee(D-D^T)||, (tr(D)-1)/2)); gate requires root center max abs <1e-9, gauge coordinate err <1e-7, theta_stable <1e-9 deg, rotation orthogonality <1e-6, det>0.999999. Legacy trace->arccos value recorded for transparency only (EXP-056/057 trace artifact documented)."
+  },
+  "criteria_frozen": {
+    "G1_baseline_K_sanity": "static sanity all pass AND primary flow reproduction (RA/TA/pools) ok AND archived 6 SBW-2000 CSV verification 6/6 ok AND primary selection reproduction 12/12 ok AND SBW_det f_final recovery ok AND final radial K all legal with 19 radial nodes accepted without fallback AND K mapping validation passed AND archived baseline summaries equal frozen references within 1e-9.",
+    "G2_radialK_pipeline_sanity": "Stage A/RA/TA sanity ok (RA/TA nonlinear success & cost decrease) AND GT-free Stage C valid components == 2 AND component node sets identical to baseline comp0/comp1 (10+9 nodes).",
+    "G3_run_gates_all_6_runs": "For det + all 5 seeds, both components: (a) all 4 stages success=True, status==2, nfev<max_nfev (S1 60,S2 150,S3 1500,S4 4800), any_stage_cap_hit=False; (b) FD all jacobian checks passed and max_rel_err<=5e-8; (c) depths all positive; constraints_ok and k/f bound hits 0; finite_ok; (d) stable gauge check passed; (e) coverage: all selected tracks/obs retained (n_tracks_after==original, n_obs_after==original), zero_obs_images empty, min_obs_image>=50, same-run own selection baseline pair coverage not decreased (pair_covered_nondec, pair_possible_equal, all_camera_obs_equal), base V2 guard binding 0, base min weight frac>=0.80, base weights in [0.02,1], base track active>=2, alpha finite in [0.5,2], scaled weights finite positive in [0.01,2], scaled min frac>=0.40, scaled positive per track >=2; (f) clusterness==100%; (g) submission CSV format verification passed. Additional disclosure: pair coverage vs archived SBW same-seed and new det dynamic low-support group are reported, but the gate uses same-run own selection baseline because pools differ by construction.",
+    "G4_no_collapse": "For every seed 101/202/303/404/505: Delta A (new minus same-seed archived SBW-2000) >= -1 (no >=2-hit collapse).",
+    "strong_positive": "G1 & G2 & G3 & G4 all true AND deterministic: score>=57.53424657534247, mAA>=40.38461538461539, rel_rms<=0.00861048296622649, rot_median_deg<=0.3281729150568714, and at least one strict improvement (score>57.5342, mAA>40.3846, rel_rms<0.00861048296622649, rot_median_deg<0.3281729150568714, or abs_rms<0.03567433107999918); AND 5-seed: mean score>55.048186704769684, mean mAA>38.07692307692307, mean rel_rms<=0.00793762266975703, at least one stable improvement [(center_stable: mean rel_rms < 0.00793762266975703 AND >=4/5 seeds rel_rms < same-seed SBW) OR (rotation_stable: mean rot_median < 0.35537990128482544 AND >=4/5 seeds rot_median < same-seed SBW)], and G4 holds.",
+    "partial_positive": "G1 & G2 & G3 & G4 all true, strong_positive false, AND (det_metric_not_worse OR mean_metric_not_worse) AND (det_cont_improved OR mean_cont_improved OR (init_ra_improved AND TA rel median not worse)). Definitions: det_metric_not_worse = det score>=57.53424657534247 AND det mAA>=40.38461538461539; mean_metric_not_worse = mean5 score>=55.048186704769684 AND mean5 mAA>=38.07692307692307; det_cont_improved = det rel_rms <= 0.95*0.00861048296622649 OR det rot_median <= 0.95*0.3281729150568714; mean_cont_improved = mean5 rel_rms <= 0.97*0.00793762266975703 OR mean5 rot_median <= 0.95*0.35537990128482544; init_ra_improved = new RA global median <= 0.90 * fresh primary RA global median.",
+    "negative": "NOT strong_positive AND NOT partial_positive (includes any G1/G2/G3 failure, any seed Delta A<=-2 collapse, metric loss below SBW baseline without compensating material continuous improvement, or material continuous worsening: det rel_rms >1.03*baseline or rot_median >1.10*baseline etc.). Reported flags det_materially_worse / mean_materially_worse also listed.",
+    "decision_rule": "strong_positive -> verdict strong_positive (RadialK-Reinit becomes candidate improvement; still compare with SBW/C1/COLMAP and report limitations); else if partial_positive -> partial_positive (keep SBW-2000 as main candidate unless evidence strong); else negative -> retain EXP-048/049 SBW-2000 as main candidate and report reasons. No threshold/seed/K/init re-selection after seeing results."
+  },
+  "evaluation_and_reporting": {
+    "per_run": "record nfev/status/success/cap per stage, cost init/final, weighted & unweighted obs/track RMS/median/max, minDepth, k/f ranges/bounds, FD max, stable+legacy gauge, coverage, V2/SBW weights/alpha/clip/guard/scaled active, pair coverage, tracks/obs retained, initial pre-BA pinhole jointR eval, final metric score/mAA/clusterness/A, center abs/rel median/RMS, rotation median/RMS, per-camera errors, timing.",
+    "comparisons": "report det and 5-seed mean+-std (ddof=0) vs archived SBW-2000 det/5-seed with paired per-seed deltas; decompose RA init change, TA init change, pre-BA init eval change, final-minus-SBW; per-camera deltas (19 cameras), fixed low-support 6 group, worst cameras, 5-seed spread (common reference SBW_det poses, 6 solutions each), Horn diagnostics per EXP-047/EXP-056 (threshold/triplet/crossings); compare with C1, EXP-056, EXP-057, COLMAP historical/EXP-051, EXP-033/034 refs.",
+    "resources_integrity": "record total/phase/run wall, proc CPU mean/max, RSS mean/max, cleanup EXP-058_tmp, snapshot protected + read-only work/experiments files before/after; append only one EXP-058 row to EXPERIMENT_LOG.md."
+  },
+  "verdict_placeholder": "Filled at runtime in EXP-058_results.json.criteria; preregistration sha256 recorded in results meta before/after and must be unchanged."
+}

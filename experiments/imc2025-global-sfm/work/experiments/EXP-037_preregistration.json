@@ -1,0 +1,282 @@
+{
+ "experiment_id": "EXP-037",
+ "title": "Staged optimization, convergence budget, intrinsic parameterization/preconditioning and weak regularization for SIMPLE_RADIAL radial BA (ETs, self-implemented Global SfM)",
+ "date_utc": "2026-12-22T12:11:26Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for evaluation, metric scoring and eval-only diagnostics. GT never participates in model validation, track building, triangulation, sampling, BA variables/residuals/loss/bounds/initialization/regularization, stopping, scene labels or submission generation.",
+ "development_note": "Method development used separate scratch scripts (EXP-037_dev*.py, deleted before delivery) on the same public ETs training data; GT was used there only for evaluation as well. All final variants/caps/loss/regularization/criteria were frozen in this pre-registration before this script's clean run; results reported come from this single clean run.",
+ "hypotheses": {
+  "H1_convergence_staging": "EXP-036 main radial per-image k (f/cx/cy fixed, k init 0, |k|<=1, soft_l1 f_scale=4px, max_nfev=50) hit the iteration cap on both components (status=0) and only low metric gain (40.00%/25.00%). Staging (S1 intrinsics only with poses/points fixed -> S2 pose/points with intrinsics fixed -> S3 joint all with max_nfev=800) should make per-image k converge (success=True). Prediction: convergence achieved, but metric stays near 40%/25% and center error does not improve because fixed f + single k cannot decouple focal length from radial distortion; thus V1 alone should not satisfy positive criteria.",
+  "H2_parameterization_regularization": "In per-image f+k direct parameterization, f and k enter as f*(1+k r^2); the two Jacobian columns are strongly collinear (bilinear coupling), producing a flat valley in which EXP-036 post-hoc f+k had not converged after 400 iterations (metric 49.28%/32.69%). Reparameterizing each camera as s=f/f0 and q=s*k (projection f0*(s*x + q*x*r^2)+c) linearizes the radial basis, and centering r^2 by the component mean r^2 (sqc: s'=s+q*r0^2) orthogonalizes focal-scale vs radial-quadratic columns, improving conditioning without changing the model. Prediction: primary sqc with staged BA converges both components within 800 evals, lowers robust cost to ~8564/10864, reaches metric > COLMAP pinhole (42.42%/26.92%) around 51%/35%, and reduces overall center errors vs both EXP-035 pinhole jointR and EXP-036 main while keeping clusterness 100%. Sharing k per resolution group (within each component all images share one resolution) + per-image f reduces radial DOF; weak L2 regularization toward the component mean (w=20 px, penalty residual << f_scale so effectively quadratic) is expected to be unnecessary (20 intrinsic params vs 18,788 obs) and may slow the flat-valley tail rather than help.",
+  "H3_initialization_preconditioning": "Warm start from pinhole jointR places the radial parameters at k=0 on a pinhole optimum; staged optimization from this basin should be stable. Cold start from pinhole BA_fixedR (different C/X/rotations, k=0) with the uncentered linear basis (sq, no data-dependent r0^2) tests basin robustness from a non-jointR solution: prediction is that staged sq from fixedR also converges within 800 evals and improves metric/center over EXP-035/036, possibly to a slightly different local optimum; a failure to converge or degradation would indicate initialization sensitivity.",
+  "H4_loss": "soft_l1 with f_scale=4px was selected in EXP-035/036 for robustness to residual outliers; switching to huber with the same f_scale changes weighting of large residuals and may slow convergence or alter the solution. Ablation checks whether the robust loss choice is part of the bottleneck."
+ },
+ "reuse_and_fixed_pipeline": {
+  "data": "ETs featureout keypoints.h5/matches.h5 (canonical orientation key1>key2 swap), primary recon_pinhole K (legality gate + DB prior fallback), 22 images; identical to EXP-033/034/035/036",
+  "ra_ta": "EXP-033 Stage A + Stage B RA and EXP-034 Stage C edge filter (<5 deg) + 2-core + linear/nonlinear TA reproduced; checked against stored EXP-033/034 results",
+  "tracks": "EXP-035 conflict-aware tracks + DLT triangulation + deterministic 2000 multi-view tracks per component (10,097 / 8,691 obs), identical to EXP-035/036; checked against stored EXP-035 results",
+  "pinhole_baseline": "EXP-035 BA_fixedR and BA_jointR reproduced via E35 runners; pinhole jointR expected 34.9206% / 21.1538% / 100%, overall abs median ~0.03064 m, abs RMS ~0.04911 m, rel median ~0.7806%, rel RMS ~1.1604%",
+  "exp036_main_reproduction": "direct per-image k, f fixed, warm start pinhole jointR, k=0 init, |k|<=1, trf soft_l1 f_scale=4px x_scale='jac' max_nfev=50, single joint stage; expected nfev=50 status=0 both, costs ~8582.496 / 11092.234, metric 40.0000%/25.0000%/100%, overall abs median ~0.03289 m, abs RMS ~0.04641 m, rel median ~0.7463%, rel RMS ~1.0962%",
+  "radial_formula": "SIMPLE_RADIAL COLMAP convention validated against pycolmap in EXP-036: x=X/Z, y=Y/Z, r2=x^2+y^2, d=1+k*r2, u=f*x*d+cx, v=f*y*d+cy; k=0 equals SIMPLE_PINHOLE"
+ },
+ "ba_design": {
+  "gauge": "identical to EXP-035/036 and shared across all variants: root center=0; gauge camera = non-root node farthest from root in TA init, its max-|coordinate| axis fixed to TA initial value; root rotation fixed",
+  "parameters": "free camera centers + 3D points + non-root rotations (left perturbation R=exp(delta) R0, projected to SO(3) after each stage); intrinsics per variant",
+  "parameterizations": {
+   "direct": "f_i=f0_i*(1+df_i), k_i direct; df in [-0.5,0.5], k in [-1,1]",
+   "sq": "per-image f+k: s=f/f0, q=s*k; residual f0*(s*x+q*x*r2); ds column f0*x, dq column f0*x*r2; s in [0.5,1.5], q in [-0.5,0.5] => |k|<=1",
+   "sqc": "per-image f+k orthogonalized: s'=s+q*r0^2, q=s*k with r0^2 = per-component mean normalized r^2 at the pinhole jointR state (GT-free, recorded in results); residual f0*(s'*x+q*x*(r2-r0^2)); s' in [0.55,1.45], q in [-0.4,0.4] => s>=0.45 and |k|<=0.4/0.45<1 for r0^2<=0.25; |k| and f/f0 bounds verified post-hoc",
+   "sharedk_perimagef": "one shared k per component (each component has a single image resolution: comp0 360x640, comp1 480x640) + per-image df"
+  },
+  "regularization": "optional weak L2 penalty toward component mean on per-image k and s=f/f0: residual rows w_k*(k_i - mean(k)) and w_s*(s_i - mean(s)), w_k=w_s=20 px; appended analytic sparse rows; small residual magnitude (<< f_scale) so soft_l1 acts quadratically; data-only robust cost reported separately",
+  "stages": "S1_intrinsics_only: poses/points/rotations frozen, optimize only intrinsic params, max_nfev=60; S2_pose_points_fixed_intrinsics: optimize centers/points/non-root rotations with intrinsics frozen, max_nfev=150; S3_joint_all: optimize all params, max_nfev=800; same caps for all staged variants; S1/S2 start from the previous stage state (rotations re-based at current R, delta reset 0)",
+  "optimizer": "scipy.optimize.least_squares(method='trf', loss=soft_l1 [primary/default], f_scale=4.0 px, x_scale='jac', xtol=ftol=gtol=1e-7, analytic sparse CSR Jacobian verified by finite differences, box bounds as above)",
+  "no_grid_search": "variant configurations fixed in advance (1 primary + 6 motivated secondaries); no threshold/metric tuning, no post-hoc outlier trimming, no GT-based early stopping; stop solely via scipy ftol/xtol/gtol criteria"
+ },
+ "variants": [
+  {
+   "name": "staged_fk_scaled_centered",
+   "short": "primary_fk_sqc",
+   "label": "PRIMARY: staged per-image f+k in centered linear radial basis (sqc), soft_l1, no reg, warm start pinhole jointR",
+   "role": "primary",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  {
+   "name": "staged_per_image_k",
+   "short": "staged_k",
+   "label": "V1: staged per-image k (f fixed) with S1/S2/S3 and 800 budget (EXP-036 main under staging)",
+   "role": "secondary_v1_staging",
+   "k_mode": "per_image",
+   "f_mode": "fixed",
+   "param_mode": "direct",
+   "init": "pinhole_jointR",
+   "r0_mode": "none",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  {
+   "name": "staged_fk_scaled_uncentered",
+   "short": "fk_sq_uncentered",
+   "label": "V2/3 ablation: staged per-image f+k in uncentered linear radial basis (s=f/f0, q=s*k, r^2 not centered)",
+   "role": "secondary_ablation_uncentered",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sq",
+   "init": "pinhole_jointR",
+   "r0_mode": "zero",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  {
+   "name": "sharedk_perimage_f",
+   "short": "sharedk_perimagef",
+   "label": "V2 sharing: one shared k per component/resolution group + per-image f, staged",
+   "role": "secondary_v2_sharing",
+   "k_mode": "shared",
+   "f_mode": "per_image",
+   "param_mode": "direct",
+   "init": "pinhole_jointR",
+   "r0_mode": "none",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  {
+   "name": "staged_fk_scaled_reg20",
+   "short": "fk_sqc_reg20",
+   "label": "V2 regularization: primary sqc + weak L2 penalty w_k=w_s=20 px on deviations of k and s=f/f0 from component mean",
+   "role": "secondary_v2_reg",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 20.0,
+   "reg_w_s": 20.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  {
+   "name": "staged_fk_scaled_uncentered_cold_fixedR",
+   "short": "fk_sq_cold_fixedR",
+   "label": "V3 initialization: staged per-image f+k in uncentered linear basis (sq) cold-started from pinhole BA_fixedR (C,X,RA rotations; k=0)",
+   "role": "secondary_v3_init",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sq",
+   "init": "pinhole_fixedR",
+   "r0_mode": "none",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  {
+   "name": "staged_fk_scaled_centered_huber",
+   "short": "fk_sqc_huber",
+   "label": "V1/loss ablation: primary sqc with loss=huber f_scale=4px (same stages/caps)",
+   "role": "secondary_loss_ablation",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "huber",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  }
+ ],
+ "evaluation": {
+  "center_error": "per GT scene Umeyama similarity alignment of estimated camera centers to GT centers; overall over 19 estimated non-outlier images: abs median, abs RMS, rel median, rel RMS; identical to EXP-035/036",
+  "metric": "ETs-only third_party/metric.py::score (harmonic, inl_cf=0, strict_cf=-1, skip_top_thresholds=2, to_dec=3) via temporary filtered GT/threshold files in EXP-037_tmp (cleaned) + explicit breakdown crosscheck; submission labels GT-free cluster0 (comp0)/cluster1 (comp1)/outliers NaN; t=-R c",
+  "diagnostics": "global rotation error (per-scene Kabsch), component edge world-direction error, per-image center errors, k per image, f_ratio per image, radial scale at image corner 1+k*r_corner^2, Jacobian column-norm/cosine diagnostics at pinhole jointR state, stage-by-stage convergence/cost trace"
+ },
+ "criteria": {
+  "sanity_reproduction": "orientation h5 unit test + pycolmap SIMPLE_RADIAL formula validation + model equivalence (pinhole/direct vs EXP-035/036; sqc vs SIMPLE_RADIAL formula) + analytic sparse Jacobian directional FD checks (<1e-4 rel err) + EXP-033 RA / EXP-034 TA+metric reproduction + EXP-035 tracks/pinhole BA reproduction + EXP-036 main 50-eval reproduction (nfev/status/cost/k/metric/centers within 1e-6)",
+  "ba_converged": "for a variant, both components: final stage success=True, status in {1,2,3,4}, nfev < final-stage max_nfev (not stopped by iteration cap), finite values, final data robust cost < initial data cost of that variant's start state, selected-observation RMS and track RMS decrease from variant start to final, all final depths > 0, gauge/root/root-rotation errors < 1e-7/1e-9/1e-9, |k|<=1, f/f0 in [0.5,1.5] (no bound violations); all-stages-success reported separately",
+  "center_ok": "all four overall center metrics (abs median, abs RMS, rel median, rel RMS) are <= reproduced EXP-035 pinhole jointR AND <= reproduced EXP-036 main (50-eval) values (+1e-9 tol), AND at least one of the four is reduced by >=10% vs EXP-035 pinhole jointR, AND scene guard: every GT scene rel-median ratio vs EXP-035 <= 1.25 and at least one scene has abs- or rel-median reduction >=20% (or all scenes' rel median not worse)",
+  "metric_ok": "clusterness == 100% AND score > 42.42% (COLMAP pinhole reference) AND mAA > 26.92% (COLMAP pinhole reference), evaluated as strictly greater with 1e-9 tolerance; also reported: deltas vs EXP-036 main 40.00%/25.00% and gap to COLMAP simple-radial 61.94%/44.87%",
+  "positive": "sanity_reproduction AND ba_converged AND center_ok AND metric_ok",
+  "partial": "sanity_reproduction AND ba_converged AND (some center or metric improvement) but not positive",
+  "negative": "otherwise",
+  "overall_verdict": "verdict of the pre-registered PRIMARY variant staged_fk_scaled_centered; secondary variants reported with the same criteria separately; any secondary positives explicitly noted"
+ }
+}

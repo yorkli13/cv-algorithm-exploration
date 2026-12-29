@@ -1,0 +1,129 @@
+{
+ "experiment_id": "EXP-059",
+ "title": "BA local uncertainty / Schur-complement analysis + rotation-center decoupled fusion probe (ETs)",
+ "status": "FROZEN before any EXP-059 data load, BA, Hessian, alignment, or metric computation",
+ "date": "2026-12-29",
+ "objective": "At the deterministic EXP-048 SBW-2000 final weighted S4 solution, build the IRLS/Gauss-Newton Hessian with final robust loss + frozen SBW weights, eliminate 3D points by Schur complement, quantify per-camera/per-intrinsic uncertainty, parameter-block coupling and weakest/strongest modes, and relate GT-free predicted uncertainties to 5-seed spread, GT errors and observation support (GT eval-only). Then test whether the good rotations of EXP-058 RadialK-Reinit can be combined with SBW_det centers/points/intrinsics/weights via GT-free world-rotation alignment, B1 fixed-rotation weighted BA (centers+points+f/k only), and B2 unfrozen joint weighted refinement.",
+ "reuse_readonly": [
+  "EXP-056 module (loads EXP-048/046/045/044/041/040/039/038/037/035/034/033 read-only; all temp dirs redirected to work/experiments/EXP-059_tmp)",
+  "EXP-048/049 archived SBW_det + 5-seed results/CSV; EXP-057/058/051 archived results/CSV; ETs featureout h5; primary pinhole/radial BA code and exact EXP-048 SBW formula; no core code modification"
+ ],
+ "hypotheses": {
+  "H_A1_gauge_fixed_posdef": "At SBW_det x*, with fixed model gauge (root center=0, gauge coordinate fixed, root rotation fixed), the IRLS/GN Hessian H=J^T W J is symmetric PSD, all 3x3 point blocks are invertible or handled by the fixed eigen-floor rule, and the Schur complement S is symmetric positive definite with tiny reconstruction error.",
+  "H_A2_uncertainty_explains_spread_error_support": "Per-camera predicted center/rotation uncertainty from S^-1 (gauge-covariant recentered blocks for cross-camera comparison; fixed-gauge blocks also reported) is positively associated with 5-seed GT-free spread and GT center/rotation error, and negatively associated with per-camera observation count; f/k predicted std is associated with 5-seed f/k spread. Associations are reported honestly with Spearman/Pearson correlations and p-values even if null/opposite.",
+  "H_A3_coupling": "Per-camera center-rotation, center-intrinsics, rotation-intrinsics covariance blocks and global parameter-block coupling quantify whether rotation and center/intrinsics are strongly coupled at the SBW_det optimum.",
+  "H_B1_fixed_rotation_fusion": "Holding all rotations at GT-free aligned RadialK rotations (rotMed ~0.1559 deg), re-optimizing centers+points+per-image f/k under the identical SBW tracks/obs/frozen weights/loss/solver can retain good rotation while recovering SBW-level centers/metric (strong or partial positive criteria below).",
+  "H_B2_joint_refinement": "Releasing all non-root rotations from the B1 state under the same frozen SBW weights/model either stays in a rotation-good/center-good basin or relaxes toward the original SBW basin; both outcomes are recorded without tuning."
+ },
+ "fixed_design": {
+  "preregistration_policy": "This file is written and frozen before loading data or running any EXP-059 BA/Hessian/metric code. No threshold, weight, regularization, alignment, initialization, cap, or criterion changes after seeing results.",
+  "reproduction_SBW_det": {
+   "flow": "M38.prepare_static(); M38.run_pipeline_datasets(base); M46.prepare_s3_046('baseline_top2000', None, base, pipe); M48.solve_branch_sbw_048(shared, base) (exact EXP-048 SBW branch, S1 60/S2 150/S3 1500 unweighted, V2 weights at S3, SBW alpha_i=clip(sqrt(n_ref/W_i),0.5,2.0), weighted S4 cap 4800, sqc per-image f+k, soft_l1 f_scale=4px, trf x_scale='jac', xtol=ftol=gtol=1e-7, bounds unchanged).",
+   "weights": "For Hessian/B1/B2 use frozen final SBW weights w_sbw = alpha_i * w_v2 recomputed exactly from the same fresh S3 state via M48.make_sbw_weights_048; verify identical to fresh SBW_diag (W_base, W_scaled, alpha per camera; max abs diff < 1e-12) and never recomputed during B1/B2.",
+   "acceptance": "Both components all stages success=True/status=2/nfev<cap, S4 nfev equal archived 150 (comp0) and 1475 (comp1), S4 cost equal archived 6471.6538/6480.3970 within 1e-5 relative, metric/centers/rotation equal archived SBW_det within 1e-6, fresh submission CSV sha256 equal archived 81271fd4a5b0bb8fa3ce8eb3bda5b97fa109f95d92f44d0bd01bb07fb6efbd33, only 19 valid cameras + 3 NaN outliers."
+  },
+  "part_A_uncertainty": {
+   "x_star": "For each component, x* = model.initial_x(state_SBW*['X'], k_init=state_SBW*['k'], f_init=state_SBW*['f']) on WeightedRadialModel (M40.build_model_040, PRIMARY_CFG, sqrt_w=sqrt(w_sbw), r0_sq from SBW S3 state, exact model gauge_fixed from SBW S3); verify unpack reproduces state and weighted robust cost matches fresh final S4 cost.",
+   "weighted_objective_formula": "r_eff(x) = sqrt(w_sbw) * r_px(x) per scalar residual component (x and y of each observation; 2m scalar rows). Objective minimized by scipy soft_l1 with f_scale=4 px is F(x) = f_scale^2 * sum_i (sqrt(1+z_i)-1), z_i=(r_eff_i/f_scale)^2 (equivalent to 0.5*sum rho(z_i), rho(z)=2(sqrt(1+z)-1)).",
+   "irls_equivalent_weights": "Per scalar residual row i: w_rob_i = rho'(z_i) = 1/sqrt(1+z_i) = 1/sqrt(1+(r_eff_i/4)^2). Total scalar weight on raw pixel residual = w_sbw[obs(i)] * w_rob_i. This is the exact IRLS quadratic-majorizer weight of the soft_l1 objective on the sqrt(w_sbw)-scaled residual used by the optimizer.",
+   "gauss_newton_hessian": "H = J_eff^T diag(w_rob) J_eff = J_px^T diag(w_sbw * w_rob) J_px (J_eff = sqrt(w_sbw)*J_px from WeightedRadialModel.jacobian at x*). H is symmetric positive semidefinite by construction. This is the standard Gauss-Newton/IRLS approximate Hessian at x* (second-order residual and rho'' curvature terms omitted), appropriate for local covariance analysis. Also record robust gradient g = J_eff^T (w_rob * r_eff) and ||g||_inf/l2 as stationarity sanity.",
+   "checks": "Directional finite-difference check of model residual/Jacobian at x* (M37.directional_jacobian_check, eps=1e-6, n_random=4, plus explicit e_center/e_point/e_rot/e_intr); pass threshold 5e-8 max relative error. Robust cost match with archived S4 final cost (<=1e-5 relative). H symmetry (max relative asymmetry <= 1e-12). Gradient norm at x* recorded. H PSD confirmed structurally and via S positive definiteness.",
+   "parameter_blocks": "Per component model layout: free camera centers (3n-4: root center 3 fixed, one gauge node coordinate fixed), 3D points (3P, P=2000), free non-root camera rotations (3(n-1), left perturbation exp(delta)R0; root rotation fixed), per-image intrinsics in sqc coordinates (s_col[:, i], q_col[:, i]; 2n). Camera parameter subvector H_cc is ordered [center free, rotation free, sqc s_col/q_col] mapped back to exact model column indices; point block H_pp is block-diagonal 3x3 per point.",
+   "point_block_inversion_fixed_rule": "For each point k: symmetrize H_pp_k (3x3), eigvalsh. If lambda_max <= 1e-12: treat inverse as zero (record singular). Else if lambda_min > 1e-10*lambda_max: direct symmetric inverse. Else: inverse via eigendecomposition with eigenvalues floored at 1e-10*lambda_max (record regularized, min/max condition number). Fixed relative floor 1e-10 and absolute zero threshold 1e-12; never tuned to metric. Record count of direct/regularized/singular blocks and worst point-block condition number.",
+   "schur_complement": "S = H_cc - sum_{k=1..P} H_cp_k * inv_reg(H_pp_k) * H_pc_k (H_cp_k is H_cc-rows x 3 point columns). Symmetrize S_sym = 0.5*(S+S^T), record asymmetry ||S-S^T||_F/max(||S||_F,1e-300). Reconstruction check: rel_frob = ||H_cc - (S_sym + sum_k H_cp_k inv_reg(H_pp_k) H_pc_k)||_F / ||H_cc||_F; pass <=1e-8. Positive definiteness: all eigenvalues of S_sym > 0; report lambda_min, lambda_max, cond_raw=lambda_max/lambda_min. Inverse Cov_raw = inv(S_sym) symmetrized; check ||S_sym Cov_raw - I||_F/sqrt(n_cc) <= 1e-8.",
+   "normalization_and_eigenmodes": "D = diag(sqrt(diag(S_sym))) (fail flag if any diag<=0); S_norm = D^-1 S_sym D^-1 (unit diagonal, symmetrized); eigvals/eigvecs ascending. Report cond_norm=lambda_max/lambda_min. Weakest mode = eigenvector u_min of lambda_min; strongest mode u_max of lambda_max. Loading of parameter j = u_j^2 (sums to 1): aggregate by parameter type (center/rotation/intr_s/intr_q) and by camera; top-10 parameters by |u_j| with camera name/type/axis/u_j and original-space direction w=D^-1 u normalized by max|w|. Also report condition numbers of diagonal normalized blocks S_CC_norm, S_RR_norm, S_II_norm (fk block) when nonempty.",
+   "covariance_scale": "Cov = sigma2_hat * Cov_raw, with dof-corrected IRLS residual variance sigma2_hat = (r_eff^T diag(w_rob) r_eff)/(2m - n_free), n_free = n_params. Also report sigma=1 raw standard deviations (sqrt(diag(Cov_raw))).",
+   "per_camera_fixed_gauge_blocks": "Fixed-gauge covariance from Cov in exact model coordinates. Root camera center has 0 free coords and root rotation 0 free coords; gauge camera center has 2 free coords (1 axis fixed). Fixed-gauge 3x3 blocks are embedded with fixed coordinates = 0 and flagged with n_free_center_coords / n_free_rot_coords; root/gauge zeros are gauge artifacts and not interpreted as certainty.",
+   "per_camera_relative_centered_blocks_primary": "To obtain gauge-covariant nonzero uncertainty for every camera (including root/gauge anchor), embed fixed-gauge covariance of free center coordinates into full 3n center vector (fixed coordinates zero) and free rotation perturbations delta into full 3n rotation vector (root zero). Apply centering contrast A=I_n-(1/n)11^T per 3D axis: Cov_rel = (A kron I3) Cov_full (A kron I3)^T. Per-camera block i (3x3): pred_center_rel_trace_sqrt_mm=1000*sqrt(trace(Cov_rel_C_i)); pred_center_rel_maxeig_sqrt_mm=1000*sqrt(max eig(Cov_rel_C_i)); pred_rot_rel_trace_sqrt_deg=degrees(sqrt(trace(Cov_rel_R_i))); pred_rot_rel_maxeig_sqrt_deg=degrees(sqrt(max eig(Cov_rel_R_i))). These four relative-centered quantities are the primary cross-camera predictors; fixed-gauge blocks are reported in parallel for diagnosis.",
+   "intrinsics_fk_covariance": "sqc inverse mapping: s = s_col - q_col*r0_sq; f = f0*s; k = q_col/s. Delta method Jacobian wrt (s_col,q_col): J_fk = [[f0, -f0*r0_sq], [-q_col/s^2, s_col/s^2]]. Cov_fk = J_fk * Cov_sq * J_fk^T. Report std_s, std_q, std_f_px, std_k, corr(f,k), diag variances.",
+   "coupling_blocks": "Transform free camera-parameter covariance to coordinates [center free, rotation free, per-camera (f,k) via block-diagonal J_fk]. Normalize Corr = D^-1/2 Cov D^-1/2. For each camera and globally for block pairs (center-rotation), (center-intrinsics), (rotation-intrinsics): dA,dB free dims; if dA>0 and dB>0 compute normalized off-diagonal Frobenius RMS = ||Corr_AB||_F/sqrt(dA*dB), max_abs_corr = max|Corr_AB|, canonical correlations = singular values of Corr_AB, Gaussian MI proxy = -0.5*sum_k log(1-rho_k^2) with rho clipped to <=1-1e-12; else null/0-dim flagged. Report per-camera values and global values.",
+   "correlation_targets": {
+    "spread": "EXP-049_results.json spread.sbw_5seed_per_camera (5 SBW seeds 101/202/303/404/505 aligned GT-free per component via Umeyama Sim(3) to EXP-041 C1 det reference; center_spread_rms_mm, center_spread_rel_pct, rot_spread_rms_deg) -- reused archived values, verified keys cover all 19 nodes.",
+    "gt_errors": "EXP-048_results.json runs.SBW_det.per_camera gt_abs_err_m, gt_rel_err, gt_rot_err_deg (GT eval-only; cross-checked against fresh evaluation).",
+    "obs_support": "Fresh SBW_det per camera n_obs, alpha, W_scaled.",
+    "seed_intrinsics_spread": "From archived EXP-048 (seeds 101/202/303) and EXP-049 (seeds 404/505) SBW runs k_per_node and f_ratio_per_node * primary_Kinfo.f: sample std (ddof=0) over 5 seeds for f_px and k per camera."
+   },
+   "correlation_pairs": [
+    ["pred_center_rel_trace_sqrt_mm", "spread_center_mm"],
+    ["pred_center_rel_trace_sqrt_mm", "spread_center_rel_pct"],
+    ["pred_center_rel_trace_sqrt_mm", "gt_abs_mm"],
+    ["pred_center_rel_trace_sqrt_mm", "gt_rel_pct"],
+    ["pred_center_rel_trace_sqrt_mm", "n_obs"],
+    ["pred_center_rel_maxeig_sqrt_mm", "spread_center_mm"],
+    ["pred_center_rel_maxeig_sqrt_mm", "gt_abs_mm"],
+    ["pred_center_rel_maxeig_sqrt_mm", "n_obs"],
+    ["pred_rot_rel_trace_sqrt_deg", "spread_rot_deg"],
+    ["pred_rot_rel_trace_sqrt_deg", "gt_rot_err_deg"],
+    ["pred_rot_rel_trace_sqrt_deg", "n_obs"],
+    ["pred_rot_rel_maxeig_sqrt_deg", "spread_rot_deg"],
+    ["pred_rot_rel_maxeig_sqrt_deg", "gt_rot_err_deg"],
+    ["pred_rot_rel_maxeig_sqrt_deg", "n_obs"],
+    ["pred_center_fixed_trace_sqrt_mm", "spread_center_mm"],
+    ["pred_center_fixed_trace_sqrt_mm", "gt_abs_mm"],
+    ["pred_rot_fixed_trace_sqrt_deg", "spread_rot_deg"],
+    ["pred_rot_fixed_trace_sqrt_deg", "gt_rot_err_deg"],
+    ["std_f_px", "seed_f_std_px"],
+    ["std_k", "seed_k_std"],
+    ["std_f_px", "n_obs"],
+    ["std_k", "n_obs"]
+   ],
+   "correlation_scopes": ["pooled19", "comp0", "comp1"],
+   "correlation_stats": "scipy.stats.spearmanr and pearsonr (two-sided p-values), n>=3; report rho,r,p_r,p_p,n for every pair/scope; NaN if constant/undefined. No metric tuning; GT only evaluation.",
+   "sign_predictions_descriptive": {
+    "HA1_center_spread_positive": "pooled19 Spearman rho(pred_center_rel_trace_sqrt_mm, spread_center_mm) > 0",
+    "HA2_center_error_positive": "pooled19 Spearman rho(pred_center_rel_trace_sqrt_mm, gt_abs_mm) > 0",
+    "HA3_rot_spread_positive": "pooled19 Spearman rho(pred_rot_rel_trace_sqrt_deg, spread_rot_deg) > 0",
+    "HA4_rot_error_positive": "pooled19 Spearman rho(pred_rot_rel_trace_sqrt_deg, gt_rot_err_deg) > 0",
+    "HA5_obs_negative": "pooled19 Spearman rho(pred_center_rel_trace_sqrt_mm, n_obs) < 0 AND rho(pred_rot_rel_trace_sqrt_deg, n_obs) < 0",
+    "HA_intrinsics_seed_spread_positive": "pooled19 Spearman rho(std_f_px, seed_f_std_px) > 0 AND rho(std_k, seed_k_std) > 0"
+   }
+  },
+  "part_B_fusion": {
+   "radial_rotation_recovery": "Recover 19 valid camera rotations R_rad from EXP-058_results.json runs.RadialKReinit_det.poses_final ['R'] and cross-check against EXP-058_submission_RadialKReinit_det.csv (max abs diff <1e-5); same node set as SBW_det (10+9).",
+   "gt_free_alignment": "Per component, find proper rotation Q minimizing sum_i ||R_i^rad Q^T - R_i^SBW||_F^2 via Kabsch on A=sum_i (R_i^SBW)^T R_i^rad: SVD A=U S V^T, Q=U diag(1,1,det(U V^T)) V^T, require det(Q)=+1. Aligned rotations R_i^aligned = R_i^rad Q^T. Synthetic unit test with known Q must recover Q to <1e-9. Report det(Q), orthogonality, aligned-vs-SBW geodesic median/max (deg), relative-rotation preservation max abs, and GT-eval rotMed of aligned rotations (expected equal to archived RadialK det 0.155876 deg; GT eval-only). No GT/centers/labels used to estimate Q.",
+   "hybrid_rot_transfer_state": "C = SBW_det fresh final centers, X = SBW_det fresh final 3D points, k/f = SBW_det fresh final sqc intrinsics, tracks/obs = SBW_det deterministic top-2000 selections, w_sbw = frozen SBW_det S3 SBW weights; R = R_aligned; r0_sq/gauge tuple unchanged from SBW_det S3 (root center=0, gauge coordinate fixed, root rotation fixed at R_aligned[root]).",
+   "pre_BA_diagnostics": "For hybrid state per component: WeightedRadialModel(joint=True, sqrt_w=sqrt(w_sbw)) initial residual stats (unweighted obs median/RMS/p90/max, weighted obs RMS, robust soft_l1 fs4 cost, min depth, nonpositive depth count, k/f bounds, gauge errors), directional FD check <=5e-8. Evaluate preBA with EXP-039 evaluate_states_039 (GT eval-only) and write EXP-059_submission_RotTransfer_preBA.csv; record metric/centers/rotation/per-camera/low-support. PreBA is initialization diagnostic, never treated as result/candidate.",
+   "B1_fixed_rotation": {
+    "model": "M40.WeightedRadialModel with joint=False: R_cur=R_aligned for all cameras (root and non-root rotations fixed; n_rot_free=0); free parameters = all camera centers except root/gauge as exact model gauge + all 3D points + per-image sqc (s_col,q_col).",
+    "pc_and_weights": "Same SBW_det pc (obs/sel/comp/f_nodes/gauge_fixed), same r0_sq, frozen w_sbw (sqrt_w=sqrt(w_sbw)); weights not recomputed.",
+    "optimizer": "Single weighted stage: scipy least_squares trf, loss='soft_l1', f_scale=4.0, x_scale='jac', xtol=ftol=gtol=1e-7, bounds unchanged EXP-037 sqc bounds, max_nfev=4800 per component, all free params active.",
+    "init": "Hybrid RotTransfer state (C,X,k,f from SBW_det; R fixed at R_aligned; delta rotation=0).",
+    "records": "FD check at init <=5e-8; nfev/njev/status/success/message/optimality/time/cost before-after/trace; weighted & unweighted obs/track RMS/median; minDepth/nonpositive depth; k/f ranges (no bound hits); gauge (root center, gauge coord, root rotation stable geodesic, orthogonality); centers/rotation preserved check; per-camera errors; metric; submission CSV EXP-059_submission_B1_fixedR.csv."
+   },
+   "B2_joint_refinement": {
+    "init": "B1 final state (C,X,k,f from B1; R0=R_aligned; gauge tuple unchanged).",
+    "model": "M40.WeightedRadialModel joint=True: all non-root rotations free with left perturbation exp(delta_i) R_aligned_i; root rotation fixed R_aligned[root]; centers/points/sqc free as exact model gauge.",
+    "pc_weights_optimizer": "Identical to B1: same SBW_det pc, r0_sq, frozen w_sbw, soft_l1 f_scale=4.0, trf x_scale='jac', xtol=ftol=gtol=1e-7, bounds unchanged, single weighted stage max_nfev=4800 per component, all free params active.",
+    "records": "Same as B1 plus rotation changes vs B1 per camera (median/max geodesic), vs SBW_det, gauge root rotation stable check vs R_aligned[root]; submission CSV EXP-059_submission_B2_jointR.csv."
+   },
+   "gate_stage_ok": "stage in {B1,B2} passes iff BOTH components: success=True, status=2, nfev<4800 (non-cap), FD max_rel<=5e-8, all params finite, minDepth>0 (all depths positive), k/f bounds not hit (|k|<1-1e-6 and 0.5+1e-6<f/f0<1.5-1e-6), gauge root_center_max_abs<1e-9, gauge_coord_abs_err<1e-7, stable root-rotation geodesic vs initial <1e-9 deg, rotation orthogonality error<1e-9; tracks retained 2000/2000 and obs retained 10097/8691, zero_obs_images==0, min_obs_image>=50, pair coverage equals SBW_det baseline (45/45 comp0, 36/36 comp1); frozen weights unchanged (max abs diff 0 vs SBW_det w_sbw); clusterness==100%; submission CSV format verification passed; B1 additionally rotation fixed check max geodesic change vs R_aligned <=1e-12 deg.",
+   "reference_SBW_det": {"score_percent": 57.53424657534247, "mAA_percent": 40.38461538461539, "rel_rms": 0.00861048296622649, "rot_median_deg": 0.3281729150568714, "abs_rms_m": 0.03567433107999918, "abs_median_m": 0.024952741203119688},
+   "reference_RadialK_det": {"score_percent": 34.920634920634924, "mAA_percent": 21.153846153846153, "rel_rms": 0.009081799226184091, "rot_median_deg": 0.15587609874487054, "abs_rms_m": 0.037617045109168345, "abs_median_m": 0.029001406268592767},
+   "reference_EXP057_direct": {"score_percent": 57.53424657534247, "mAA_percent": 40.38461538461539, "rel_rms": 0.008446241351210699, "rot_median_deg": 0.34832386266767945},
+   "reference_COLMAP_exp051": {"score_percent": 60.6238, "mAA_percent": 43.5897, "rel_rms": 0.008416, "rot_median_deg": 0.1508, "note": "3-attempt mean; center branch-dependent"},
+   "comparisons": "Compare preBA, B1, B2 against archived SBW_det, EXP-058 RadialK det, EXP-057 Direct, EXP-051 COLMAP reference on score/mAA/clusterness/A/absMed/absRMS/relMed/relRMS/rotMed/rotRMS/low-support6 mean abs/worst camera/center per-camera/rotation per-camera; Horn per-scene threshold hits and delta A vs SBW_det; interpret +/-1 hits by EXP-047 caliber (Horn RANSAC triple/threshold boundary), continuous metrics primary."
+  },
+  "evaluation_protocol": {
+   "metric": "third_party/metric.py via E34.evaluate_submission_and_metric / E39.evaluate_states_039 (official score/mAA/clusterness/A; breakdown cross-check).",
+   "centers": "GT eval-only per-scene Umeyama similarity alignment; abs median/RMS mm, relative median/RMS %, per-camera abs/rel.",
+   "rotation": "GT eval-only per-scene chordal Kabsch gauge alignment; per-image geodesic deg; median/RMS/max; per-camera.",
+   "low_support_6_fixed": ["another_et_another_et008.png", "another_et_another_et009.png", "another_et_another_et010.png", "et_et000.png", "et_et003.png", "et_et004.png"],
+   "submission_verify": "M56.verify_submission_csv_056 (19 valid + 3 NaN outliers, scene map, finite, orthogonality/det, t=-Rc roundtrip).",
+   "GT_usage": "GT labels/thresholds used ONLY for evaluation (metric, continuous center/rotation errors, per-camera/Horn diagnostics, preBA/B1/B2 evaluation, correlation targets). Not used in SBW state reproduction, Hessian/Schur/uncertainty, alignment Q, hybrid state, B1/B2 optimization/weights/stopping."
+  },
+  "criteria": {
+   "part_A": {
+    "diagnostic_complete": "static sanity passed AND primary RA/TA/pools reproduction passed AND fresh SBW_det reproduction acceptance passed (nfev/status/cost/metric/centers/rotation/CSV sha) AND both components Hessian checks pass (FD max_rel<=5e-8, robust cost match <=1e-5 rel, H symmetry <=1e-12, S reconstruction rel_frob<=1e-8, S symmetric PD lambda_min>0, inverse consistency <=1e-8, no failure flags) AND complete per-camera/block/mode/coupling/correlation tables and CSV outputs produced. Sign predictions are reported descriptively (support flags HA1..HA5 etc.) without changing the diagnostic completion gate.",
+    "correlation_reporting": "All registered pairs/scopes reported with Spearman/Pearson and p-values; null or opposite associations recorded as knowledge, not hidden."
+   },
+   "part_B": {
+    "strong_positive_stage": "gate_stage_ok AND score>=57.53424657534247-1e-9 AND mAA>=40.38461538461539-1e-9 AND rot_median_deg<=0.20 AND rel_rms<=0.00861048296622649+1e-12.",
+    "partial_positive_stage": "gate_stage_ok AND NOT strong_positive_stage AND rot_median_deg<=0.25 AND ( (score>=55.0-1e-9 AND mAA>=38.0-1e-9 AND rel_rms<=0.0090+1e-12) OR (score>=57.53424657534247-1e-9 AND mAA>=40.38461538461539-1e-9 AND rel_rms<=0.00861048296622649+1e-12) ).",
+    "negative_stage": "NOT strong_positive_stage AND NOT partial_positive_stage (includes gate failure or effective fusion absent: rotMed back near SBW or center/metric materially degraded).",
+    "algorithm_probe_overall": "strong_positive if any of B1/B2 strong_positive_stage; else partial_positive if any partial_positive_stage; else negative. Report stage-wise verdicts individually alongside diagnostic_complete; do not alter thresholds or delete observations; +/-1 Horn hits interpreted per EXP-047."
+   }
+  },
+  "resource_budget": {"cpu_threads": 4, "env": "OMP_NUM_THREADS=MKL_NUM_THREADS=OPENBLAS_NUM_THREADS=NUMEXPR_NUM_THREADS=4, cv2.setNumThreads(4)", "gpu": "none", "kaggle_submission": false, "target_total_wall_s": [360, 600], "hard_max_wall_s": 900, "single_task": true, "all_python_via": "tools/run_env.ps1"},
+  "cleanup_integrity": "All temp files only under work/experiments/EXP-059_tmp (removed at end). Snapshot size/mtime_ns/sha256 before/after for protected targets (work/featureout, data, run_local.py, third_party, learning/notes, learning/PROGRESS.md, learning/experiments/INITIAL_REVIEW.md, EXPERIMENT_SESSION.md, EXPERIMENT_LOG.md) + all read-only EXP-033..058 artifacts and EXP-059 prereg/script; all_unchanged must be True (EXPERIMENT_LOG appended by session after script). Outputs limited to work/experiments/EXP-059_*."
+  }
+}

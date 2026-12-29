@@ -1,0 +1,24 @@
+# Local competition data (not redistributed)
+experiments/*/data/raw/
+experiments/*/data/*.csv
+experiments/*/data/*.json
+experiments/*/data/*.png
+experiments/*/data/*.jpg
+
+# Generated feature/match caches and COLMAP databases
+experiments/*/work/featureout/
+**/work/featureout/
+*.db
+*.h5
+*.pth
+*.pt
+*.ckpt
+
+# Python / notebooks / temporary artifacts
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+*.tmp
+*_tmp/
+.DS_Store
+Thumbs.db

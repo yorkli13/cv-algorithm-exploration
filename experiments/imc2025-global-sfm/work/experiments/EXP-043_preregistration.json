@@ -1,0 +1,143 @@
+{
+  "experiment_id": "EXP-043",
+  "title": "Multi-seed BA solution difference diagnosis and GT-free multi-start consensus/aggregation validation (ETs, EXP-041 C1 V2 soft-reweighting radial BA)",
+  "date_utc": "2026-12-23T01:50:42Z",
+  "status": "written_before_any_EXP-043_real_data_computation",
+  "threads": {
+    "OMP_NUM_THREADS": 4,
+    "MKL_NUM_THREADS": 4,
+    "OPENBLAS_NUM_THREADS": 4,
+    "NUMEXPR_NUM_THREADS": 4,
+    "cv2.setNumThreads": 4,
+    "device": "CPU only"
+  },
+  "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for final evaluation, metric scoring, baseline reproduction verification and explicitly labeled oracle diagnostics. GT never participates in alignment, reference choice, pairwise distance computation, medoid selection, per-camera center/rotation aggregation, objective-based selection, stopping, or method/criterion choice. All no-GT methods are fully determined by restored submission poses and BA objective records before GT evaluation. Scene/component labels cluster0/cluster1/outliers are the GT-free labels from EXP-034/035/041 (submission scene column), not GT.",
+  "background_reference": {
+    "exp041_C1_deterministic": {
+      "score_percent": 57.53424657534247,
+      "mAA_percent": 40.38461538461539,
+      "clusterness_percent": 100.0,
+      "A_over_52": [21, 52],
+      "abs_median_m": 0.02516621637459111,
+      "abs_rms_m": 0.03609014107330941,
+      "rel_median": 0.005709586716057155,
+      "rel_rms": 0.008717218715371483
+    },
+    "exp041_C1_3seed_mean": {
+      "seeds": [101, 202, 303],
+      "score_percent": 54.8395,
+      "mAA_percent": 37.8205,
+      "rel_rms": 0.007885
+    },
+    "exp038_baseline_same_3seed": {"score_percent": 54.8031, "mAA_percent": 37.8205, "rel_rms": 0.007969},
+    "exp038_4seed_mean": {"score_percent": 52.87, "mAA_percent": 36.06, "rel_rms": 0.008287},
+    "colmap_pinhole": {"score_percent": 42.42, "mAA_percent": 26.92, "clusterness_percent": 100.0},
+    "colmap_simple_radial": {"score_percent": 61.94, "mAA_percent": 44.87, "clusterness_percent": 100.0},
+    "metric_discretization": "harmonic score = 2*mAA*clusterness/(mAA+clusterness); one Horn threshold hit = 1.9231 pp mAA; with clusterness 100% and A=21/52 score=57.53424657534247 and mAA=40.38461538461539."
+  },
+  "hypotheses": {
+    "H1_restore_and_conventions": "The four EXP-041 C1 submission CSVs (deterministic C1 + seeds 101/202/303) contain complete world-to-camera rotations R and translation vectors t=-R*c for all 19 valid cameras (3 outliers NaN). Reading them with third_party/metric.py conventions (c=-R^T t) and evaluating with the official metric.py::score and the EXP-034/033 evaluation functions reproduces the archived metrics (57.5342/40.3846/100, 51.4286/34.6154/100, 55.5556/38.4615/100 for deterministic/101/202/303; 3-seed mean 54.8395/37.8205/0.7885%) and center/rotation errors within numerical precision of the 9-decimal CSV rounding.",
+    "H2_BA_solution_differences": "After per-component GT-free Umeyama similarity alignment to the deterministic C1 solution, the C1 multi-start solutions differ by gauge-removable similarity transforms plus genuine geometry differences: centers differ by several mm to cm (and relative-scale level differences), rotations by tenths of a degree, with seed-to-seed variation concentrated in particular cameras/components; BA raw objective costs are not directly comparable across seeds because each seed optimizes a different 2000-track/observation subset (cost strongly reflects observation count), so raw cost may not rank GT accuracy reliably.",
+    "H3_consensus": "GT-free multi-start consensus (primary M2: coordinate-wise median of aligned per-camera centers + chordal SO(3) mean rotation per camera) can reduce seed-specific geometry noise and potentially improve metric/center accuracy over deterministic C1 (57.5342/40.3846/100, relRMS 0.8717%) and the 3-seed mean (54.8395/37.8205/0.7885%), while maintaining clusterness 100%. Medoid selection (M1) and objective selection (M3) are secondary no-GT selectors.",
+    "H4_robustness": "Pre-registered methods behave consistently when extending the ensemble from the core 4 solutions to 6 solutions by adding seeds 404/505 with the same EXP-041 C1 pipeline/seed rule, and leave-one-out consensus results quantify dependence on any single solution."
+  },
+  "fixed_design": {
+    "core_set_S4": {
+      "order": ["det_C1", "seed101_C1", "seed202_C1", "seed303_C1"],
+      "sources": {
+        "det_C1": "work/experiments/EXP-041_submission_C1_v2_budget4800.csv (EXP-041_results.json runs.C1_v2_budget4800)",
+        "seed101_C1": "work/experiments/EXP-041_submission_seed101_C1.csv (runs.seed_101_C1)",
+        "seed202_C1": "work/experiments/EXP-041_submission_seed202_C1.csv (runs.seed_202_C1)",
+        "seed303_C1": "work/experiments/EXP-041_submission_seed303_C1.csv (runs.seed_303_C1)"
+      },
+      "primary_evaluation_set": "S4 (core 4 solutions)"
+    },
+    "extension_set_S6": {
+      "order": ["det_C1", "seed101_C1", "seed202_C1", "seed303_C1", "seed404_C1", "seed505_C1"],
+      "method": "Reuse EXP-041 C1 code/config (EXP-041_v2_convergence.py: PRIMARY_CFG, VARIANTS['C1_v2_budget4800'] = S1 60 / S2 150 / S3 1500 unweighted + V2 coverage-aware soft weights frozen at S3 + S4 weighted cap 4800, trf soft_l1 f_scale=4, x_scale='jac', tol 1e-7, same bounds/gauge) with EXP-038/041 selection rule random_uniform_multiview_2000: np.random.default_rng([seed, cid]).choice(pool_len>=3, 2000, replace=False) for seeds 404 and 505.",
+      "role": "Pre-registered robustness extension only (primary criterion remains on S4); all methods use identical fixed rules on S4 and S6; extra seeds are not used to choose or modify any rule.",
+      "budget": "Run both seeds if each finishes within target budget; record convergence/selection/coverage/FD checks for each."
+    },
+    "excluded_from_consensus": "EXP-042 S1/S2 submissions (different coverage-constrained sampling distributions, not random top-2000 C1 replicates) and EXP-041 C2 (different optimization path / intermediate weights) are not members of the primary or extension multistart sets; EXP-042_submission_baseline_C1_repro.csv is checked only as a format/sha cross-reference.",
+    "components": {
+      "comp0": "GT-free label cluster0, 10 cameras (another_ET)",
+      "comp1": "GT-free label cluster1, 9 cameras (ET)",
+      "alignment_granularity": "per component separately (never mix components in one similarity fit; the relative pose/scale between the two disconnected reconstructions is not defined)"
+    },
+    "pose_convention": {
+      "ba_state": "X_cam_i = R_i (X_world - c_i), R_i world-to-camera rotation in SO(3), c_i camera center in world coordinates",
+      "submission": "t_i = -R_i c_i; metric.py reads c_i = -R_i^T t_i; CSV has 19 valid rows + 3 outliers rows with nan",
+      "rotation_check": "det(R)=+1, ||R^T R - I||_max, finite; CSV 9-decimal rounding orthogonality error must be <1e-6"
+    },
+    "gt_free_alignment": {
+      "method": "Per component Umeyama similarity fit of source centers to target centers minimizing sum_i ||s Q c_i^src + t - c_i^dst||^2 over all component cameras equally, with proper rotation constraint det(Q)=+1 (SVD with singular-value sign correction).",
+      "pose_transform": "c'_i = s Q c_i^src + t; R'_i = R_i^src Q^T (consistent with world transform X' = s Q X + t so camera rays R(X-c) scale by s and projections are unchanged).",
+      "reference_frame": "det_C1 for all full-set alignments/consensus (GT-free deterministic solution). For leave-one-out subsets that exclude det_C1, reference = first remaining member in fixed member order; GT metrics are similarity-invariant per component.",
+      "rigid_diagnostic": "Repeat alignment with s=1 constrained (Kabsch proper rotation) and report center residuals and estimated scales s as diagnostic; main alignment/consensus uses similarity."
+    },
+    "pairwise_diagnostics": {
+      "ordered_pair": "For each ordered pair (A target <- B source) align B to A per component; report center abs RMS/median/max (mm), relative errors using GT-free scene scale of target A = RMS radius of A's centers about centroid per component (rel RMS/median), rotation geodesic RMS/median/max deg after R'=R Q^T, scale s, similarity residual; repeat rigid s=1.",
+      "per_camera_spread": "Align all members to det_C1 reference; per camera compute across-member center RMS deviation from per-camera mean/median and rotation geodesic RMS spread; identify highest-spread cameras/components; eval-only per-camera GT errors and correlation."
+    },
+    "no_gt_methods": {
+      "M1_medoid_center": "Choose member a minimizing mean over b!=a of symmetric pairwise relative center distance d_center(a,b) = 0.5*(rms_rel(B->A) + rms_rel(A->B)), where rms_rel(B->A)=sqrt(mean_i (||c_i^{B aligned to A} - c_i^A|| / scale_A(component(i)))^2) over all 19 cameras, scale_A(component)=RMS radius of A's centers in that component about centroid. Tie-break: smaller median d_center, then fixed member order. Submit that member's own poses.",
+      "M1_medoid_center_rot": "Choose member a minimizing mean over b!=a of d_comb(a,b)=sqrt((100*d_center(a,b))^2 + d_rot(a,b)^2), where d_center is fractional symmetric relative center RMS (percent after multiplying 100) and d_rot(a,b)=0.5*(rot_rms(B->A)+rot_rms(A->B)) in degrees after per-component alignment. Tie-break: smaller median d_comb, then fixed member order.",
+      "M2_median_center_chordal_rot": "PRIMARY. Per component align all members to reference det_C1. For each camera i: center c_i = coordinate-wise median over aligned member centers; rotation R_i = chordal L2 mean argmin_{R in SO(3)} sum_s ||R - R_i^s||_F^2 computed as SVD of sum_s R_i^s with det=+1 projection (antipodal quaternion ambiguity avoided by working on rotation matrices). Rebuild t_i=-R_i c_i; all 19 cameras; component labels cluster0/cluster1, 3 outliers NaN.",
+      "M2_mean_center_chordal_rot": "Secondary. Same as M2 but arithmetic mean of aligned member centers per camera + chordal SO(3) mean rotations.",
+      "M2_median_center_medoid_rot": "Secondary. Same coordinate-wise median centers; per camera rotation = member rotation minimizing sum of geodesic angles to all aligned member rotations (tie-break fixed member order; exactly one member rotation, no averaging).",
+      "M2_quat_mean_sanity_only": "Markley quaternion mean computed only as a sanity comparison to chordal mean (angle difference reported); not a separate primary candidate unless materially different (if reported as candidate it is clearly secondary).",
+      "M3_raw_cost": "Choose member minimizing total final weighted BA objective cost = cost_final_final_dataset_final_objective(comp0)+cost_final_final_dataset_final_objective(comp1) recorded in EXP-041_results.json (and extra-seed runs). Tie-break fixed member order. Pre-registered caveat: raw costs use different subsets/observation counts and are not strictly comparable across seeds.",
+      "M3_mean_cost_per_obs": "Secondary normalized objective selector: choose member minimizing total final weighted objective cost divided by total number of observations (n_obs comp0 + n_obs comp1)."
+    },
+    "oracle_diagnostics_only": {
+      "note": "GT is used ONLY in these diagnostic oracles to bound what member selection/aggregation could achieve; they are NOT no-GT methods and are excluded from all no-GT criteria and conclusions.",
+      "oracle_best_member_by_metric": "Among S4 members choose highest metric score, tie-break mAA, lower relRMS, fixed order; report its GT metrics.",
+      "oracle_best_member_by_center": "Among S4 members choose lowest overall relRMS; report GT metrics.",
+      "oracle_per_camera_center": "Per camera choose aligned member center with minimum GT center abs error; rotations chordal mean of aligned members; evaluate GT metrics."
+    },
+    "leave_one_out": {
+      "primary_LOO": "For M2_median_center_chordal_rot on S4: 4 subsets dropping each member in turn; reference = det_C1 if present else first remaining in fixed order; same fixed rule. Report metric/centers/rotations for each, min/max range, delta vs full-set consensus and vs deterministic baseline.",
+      "extension_LOO": "If S6 exists: 6 subsets dropping each member; report same range/table.",
+      "dependence_flag_rule": "Report whether full-set consensus positive status changes on any LOO subset; flag 'gain_only_by_excluding_member' if some LOO subset is positive while full S4 consensus is not, and flag 'depends_on_member' if full S4 consensus is positive but removing a specific member drops below the deterministic baseline or below positive status."
+    },
+    "sanity_checks": [
+      "Submission CSV roundtrip: metric.read_csv recovers c=-R^T t, t=-R c to <1e-8 (9-decimal rounding); 19 valid + 3 NaN outliers; R det/orthogonality checks.",
+      "Synthetic similarity/pose convention: random R,c,X,s,Q,t; verify X_cam ray direction of (R,c) and (R Q^T, s Q c + t) identical, scaled coords by s; wrong transform R Q differs.",
+      "Umeyama proper rotation: recovers planted similarity to <1e-9 and enforces det(Q)=+1 on reflected point sets.",
+      "Chordal SO(3) mean: identity/identical recovery, det=+1 and orthogonality <1e-12, equivariance under right/left global rotation, antipodal quaternion sign invariance, comparison with Markley quaternion mean; medoid rotation legal.",
+      "Alignment invariance of evaluation (real det_C1): apply random per-component similarity (s=1.07, proper Q, t) consistently to centers/rotations (R'=R Q^T), rebuild CSV and verify official metric score/mAA/clusterness identical and center error metrics invariant (within 1e-6 metric pp, 1e-8 m/rel), rotation eval errors invariant (<1e-6 deg)."
+    ],
+    "evaluation": {
+      "metric": "third_party/metric.py::score with ETs-filtered GT/thresholds in EXP-043_tmp (default harmonic, skip_top_thresholds=2, to_dec=3) + explicit EXP-034 metric_breakdown crosscheck.",
+      "centers": "EXP-034 evaluate_centers: per GT scene Umeyama similarity alignment, abs/rel median/RMS over 19 cameras; per-scene; per-image.",
+      "rotations": "EXP-033 eval_global_rotations: per GT scene Kabsch chordal gauge alignment + geodesic degrees; overall median/mean/RMS; per-image; eval-only.",
+      "reporting": "Report for every candidate: score/mAA/clusterness/A-over-52, abs/rel median/RMS, rotation median/mean/RMS, per-scene Horn mAA/hits, per-image worst cameras, comparison with EXP-041 C1 deterministic, EXP-041 3-seed mean, EXP-038, EXP-042, COLMAP pinhole/simple-radial."
+    },
+    "criteria": {
+      "primary_method": "M2_median_center_chordal_rot",
+      "primary_set": "S4 (det_C1 + seeds 101/202/303), N=4",
+      "thresholds_from_archived_EXP-041_C1": {
+        "score_percent": 57.53424657534247,
+        "mAA_percent": 40.38461538461539,
+        "clusterness_percent": 100.0,
+        "rel_rms": 0.008717218715371483
+      },
+      "strong_positive": "sanity_all_passed AND clusterness==100 AND score_percent > 57.53424657534247 (tolerance 1e-9) AND mAA_percent > 40.38461538461539 (tolerance 1e-9) AND overall rel_rms <= 0.008717218715371483 (tolerance 1e-12).",
+      "partial_positive": "sanity_all_passed AND clusterness==100 AND score_percent >= 57.53424657534247-1e-9 AND mAA_percent >= 40.38461538461539-1e-9 AND overall rel_rms < 0.008717218715371483-1e-12.",
+      "other_methods": "If primary M2 does not achieve strong/partial on S4, apply the exact same strong/partial criteria to every other pre-registered no-GT method on S4; any pass is reported honestly as exploratory positive/partial (not primary; primary verdict unchanged). Otherwise overall no-GT verdict negative/partial with reasons.",
+      "extension_check": "Repeat the same criteria evaluation for all methods on S6 as a robustness check; report separately, does not alter S4 primary verdict.",
+      "oracle_exclusion": "Oracle diagnostics never count toward no-GT criteria or verdict.",
+      "primary_verdict_rule": "strong_positive -> positive_strong; else partial_positive -> positive_partial; else negative_or_partial (record whether relRMS improved, metric non-inferior, etc.). No threshold/method/weight tuning after seeing results.",
+      "stability_reporting": "Always report LOO S4 range and dependence flags; if S6 exists also LOO S6."
+    },
+    "resource_budget": {
+      "cpu_threads": 4,
+      "target_total_wall_s": [120, 420],
+      "gpu": "none",
+      "kaggle_submission": false,
+      "extra_seeds": [404, 505],
+      "cleanup": "Remove EXP-043_tmp (including filtered GT/threshold copies and temporary evaluation CSVs) at end; keep only small result/scripts/logs/submission CSVs/report.",
+      "integrity": "Snapshot protected targets (work/featureout all, data all, run_local.py, third_party, learning/notes, learning/PROGRESS.md, learning/experiments/{INITIAL_REVIEW,EXPERIMENT_SESSION}.md) and read-only EXP-033..042 artifacts before/after; all must be unchanged; EXPERIMENT_LOG.md untouched by script and appended only after run."
+    }
+  }
+}

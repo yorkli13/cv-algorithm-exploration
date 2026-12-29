@@ -1,0 +1,200 @@
+{
+ "experiment_id": "EXP-039",
+ "title": "Track-quality selection + robust outlier rejection / two-stage robust schedule on top of EXP-037 primary staged radial f+k BA (ETs)",
+ "date_utc": "2026-12-22T12:58:05Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "OPENBLAS_NUM_THREADS": 4,
+  "NUMEXPR_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for evaluation, metric scoring and eval-only diagnostics. GT never participates in track quality gating/ranking, triangulation, pinhole BA, radial BA variables/residuals/loss/bounds/initialization/stopping, outlier rejection thresholds, scene labels or submission generation (submission scene labels are the GT-free TA component ids cluster0/cluster1/outliers).",
+ "development_note": "Thresholds were frozen before this clean run after GT-free inspection (EXP-039_probe.py, deleted) of the ETs valid-track pool quality distributions and post-BA residual distributions: baseline top-2000 includes many high initial triangulation-RMS tracks (q_rms 10-20 px: 417/2000 comp0, 868/2000 comp1), and ~0.4%/1.1% of final observations have residual >8 px. GT was never used for those distributions or threshold choices.",
+ "hypotheses": {
+  "H0_baseline_reproduction": "Deterministic top-2000 tracks + EXP-037 primary staged_fk_scaled_centered (per-image f+k sqc, S1 60 / S2 150 / S3 800, soft_l1 f_scale=4px, pinhole jointR warm start) must reproduce stored EXP-037: nfev 94/474 status=2, cost 8563.931/10864.001, metric 51.4286%/34.6154%/100%, overall absMed 0.026474 m / absRMS 0.039124 m / relMed 0.6503% / relRMS 0.9416%, identical submission sha256.",
+  "H_A_track_quality": "Baseline ranking prioritizes length and parallax and ignores triangulation RMS, letting weak tracks into the BA. GT-free quality gate len>=3 & triangulation RMS<=5px & parallax>=5deg keeps 2228 (comp0) / 2017 (comp1) tracks. A1 (gate + baseline ranking top-2000) and A2 (all eligible, no cap) should reduce outlier observations and improve or preserve center errors/metric while converging; more high-quality tracks (A2, ~1.1x baseline) tests quantity vs quality. Risk: shorter tracks replace long tracks, which may reduce constraints; negative results reported honestly.",
+  "H_B1_outlier_rejection": "After S3, observations with residual >8px (=2*f_scale) are clear outliers under soft_l1. Dropping them and tracks left with <2 observations (keeping current 3D points/poses), then re-running joint sqc BA (S4, soft_l1 f_scale=4, cap 800), should reduce outlier influence and improve metric/center or at least not degrade, removing only a small fraction of observations.",
+  "H_B2_tight_schedule": "Continuing from the S3 solution with a tighter robust scale soft_l1 f_scale=2 (S4 joint, all obs, cap 800) strongly downweights residuals >~2-4px. It may improve center/metric accuracy or may bias/over-downweight legitimate moderate residuals and perform worse; reported honestly.",
+  "H_C1_combination": "Combining A1 quality-gated top-2000 tracks with B1 outlier rejection should stack the benefits if both mechanisms help; pre-registered combination without post-hoc tuning."
+ },
+ "fixed_design": {
+  "reuse": "read-only import of EXP-033..038 scripts (in-memory; no artifact written); ETs featureout keypoints/matches; RA (EXP-033) / TA (EXP-034) / conflict-aware tracks + DLT triangulation (EXP-035) recomputed once and verified against stored EXP-033/034/035 counts; per variant the pinhole BA_fixedR+BA_jointR and primary sqc radial BA are recomputed on that variant's selected tracks; submission/metric via EXP-034 helpers and third_party/metric.py",
+  "primary_radial_config": {
+   "name": "staged_fk_scaled_centered",
+   "short": "primary_fk_sqc",
+   "label": "PRIMARY: staged per-image f+k in centered linear radial basis (sqc), soft_l1, no reg, warm start pinhole jointR",
+   "role": "primary",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  "stages": {
+   "S1": [
+    "intr",
+    60,
+    "soft_l1",
+    4.0
+   ],
+   "S2": [
+    "pose",
+    150,
+    "soft_l1",
+    4.0
+   ],
+   "S3": [
+    "all",
+    800,
+    "soft_l1",
+    4.0
+   ],
+   "S4_B1": [
+    "all",
+    800,
+    "soft_l1",
+    4.0
+   ],
+   "S4_B2": [
+    "all",
+    800,
+    "soft_l1",
+    2.0
+   ]
+  },
+  "r0_sq_note": "sqc preconditioning scalar follows the exact EXP-037/038 compute_r0_sq code path (mean(yn^2 + r2^2) at each variant's own pinhole jointR state; only a fixed preconditioning scalar, model/optimal solution unchanged); true mean(r2) also recorded.",
+  "selection_gate": {
+   "min_length": 3,
+   "triangulation_rms_max_px": 5.0,
+   "parallax_min_deg": 5.0,
+   "cap_per_component": 2000,
+   "baseline_ranking": "(0 if len>=3 else 1, -length, -parallax_deg, rms_reproj_px, track_id)"
+  },
+  "selection_modes": {
+   "baseline_top2000": "EXP-035/037 deterministic ranking top-2000 over all valid tracks",
+   "quality_top2000": "quality gate then baseline ranking top-2000",
+   "quality_all": "all quality-gated tracks (canonical track_id order, no cap)",
+   "random_uniform_multiview_2000": "EXP-038 random seed rule: np.random.default_rng([seed,cid]).choice(pool_len>=3, 2000, replace=False), sorted indices (seed checks only)",
+   "quality_gated_random_2000": "np.random.default_rng([seed,cid]).choice(quality_eligible, min(2000, n_eligible), replace=False), sorted indices (seed checks only)"
+  },
+  "B1_outlier_filter": {
+   "name": "B1_post_S3_obs_outlier_reject",
+   "after_stage": "S3_joint_all",
+   "thr_px": 8.0,
+   "min_obs_per_track": 2,
+   "rule": "at the S3 solution compute per-observation pixel residual norm; drop observations with residual > 8.0 px (=2*f_scale of soft_l1 f_scale=4); drop tracks left with <2 observations; keep remaining poses, 3D points and intrinsics (no DLT re-triangulation); continue with S4 joint sqc BA on the cleaned observations"
+  },
+  "B2_schedule": "S1/S2/S3 identical to baseline then S4 joint all active, loss=soft_l1 f_scale=2.0 px, cap 800, no observation dropping",
+  "variants": [
+   {
+    "tag": "A1_quality_top2000",
+    "short": "A1",
+    "category": "A_track_quality",
+    "sel_mode": "quality_top2000",
+    "seed": null,
+    "stages_key": "base",
+    "filter_key": null,
+    "out_sub": "EXP-039_submission_A1_quality_top2000.csv",
+    "label": "A1: GT-free track quality gate (len>=3, triangulation RMS<=5px, parallax>=5deg), then EXP-035/037 ranking top-2000"
+   },
+   {
+    "tag": "A2_quality_all",
+    "short": "A2",
+    "category": "A_track_quality",
+    "sel_mode": "quality_all",
+    "seed": null,
+    "stages_key": "base",
+    "filter_key": null,
+    "out_sub": "EXP-039_submission_A2_quality_all.csv",
+    "label": "A2: all quality-gated tracks (len>=3, RMS<=5px, parallax>=5deg), no 2000 cap (all eligible)"
+   },
+   {
+    "tag": "B1_outlier_reject",
+    "short": "B1",
+    "category": "B_robust_outlier",
+    "sel_mode": "baseline_top2000",
+    "seed": null,
+    "stages_key": "B1",
+    "filter_key": "B1",
+    "out_sub": "EXP-039_submission_B1_outlier_reject.csv",
+    "label": "B1: baseline tracks + post-S3 outlier rejection (>8px obs; tracks left <2 obs) + S4 joint sqc BA (f_scale=4)"
+   },
+   {
+    "tag": "B2_tight_schedule",
+    "short": "B2",
+    "category": "B_robust_schedule",
+    "sel_mode": "baseline_top2000",
+    "seed": null,
+    "stages_key": "B2",
+    "filter_key": null,
+    "out_sub": "EXP-039_submission_B2_tight_schedule.csv",
+    "label": "B2: baseline tracks + two-stage robust schedule S3 soft_l1 f_scale=4 -> S4 joint soft_l1 f_scale=2 (no obs dropping)"
+   },
+   {
+    "tag": "C1_quality_plus_outlier",
+    "short": "C1",
+    "category": "C_combination",
+    "sel_mode": "quality_top2000",
+    "seed": null,
+    "stages_key": "B1",
+    "filter_key": "B1",
+    "out_sub": "EXP-039_submission_C1_quality_plus_outlier.csv",
+    "label": "C1: A1 quality-gated top-2000 tracks + B1 post-S3 outlier rejection + S4 joint sqc BA"
+   }
+  ],
+  "baseline_run": {
+   "tag": "baseline_repro",
+   "sel_mode": "baseline_top2000",
+   "stages_key": "base",
+   "filter_key": null,
+   "out_sub": "EXP-039_submission_baseline_repro.csv"
+  }
+ },
+ "evaluation": {
+  "center_error": "per GT scene Umeyama similarity alignment; overall 19 estimated images abs/rel median and RMS; per-scene abs/rel median/RMS; identical to EXP-035..038",
+  "metric": "ETs-only third_party/metric.py::score via EXP-034 evaluate_submission_and_metric (harmonic, skip_top=2, to_dec=3), temporary filtered GT/threshold files in EXP-039_tmp (cleaned); GT-free labels; crosscheck breakdown",
+  "per_variant": "per-component stage nfev/status/cap/success, cost (soft_l1 f_scale=4 and stage objective), obs median/RMS, track RMS, min depth, k/f ranges & bounds, corner radial scale, gauge errors, outlier filter counts/residuals, center errors, metric score/mAA/clusterness/A over 52, rotation median, timings"
+ },
+ "criteria": {
+  "sanity": "static orientation unit test + pycolmap SIMPLE_RADIAL formula validation + synthetic radial BA + pinhole model equivalence (EXP-036/037 reused code) AND RA/TA/tracks pool reproduction vs stored EXP-033/034/035 AND every run's first-stage analytic sparse Jacobian FD check passed",
+  "baseline_reproduction": "baseline_repro matches stored EXP-037 primary: nfev/status exact (94/474, status 2), cost <1e-6, k/f per node <1e-7, four overall center metrics <1e-6, metric score/mAA/clusterness <1e-6, submission CSV sha256 identical",
+  "ba_converged": "for a run both components ok_ba_converged=True: final stage success=True, status in {1,2,3,4}, nfev<cap, finite, final stage cost decreases on its own dataset/objective, final soft_l1 f_scale=4 cost on the final dataset decreases from pinhole jointR init, final obs RMS and track RMS decrease on the final dataset, all final depths >0, gauge/root/root-rotation errors <1e-7/1e-9/1e-9, |k|<=1 and f/f0 in [0.5,1.5]; all_stages_success and intermediate cap hits are reported separately",
+  "positive": "sanity AND baseline_reproduction AND ba_converged AND clusterness==100% AND (metric_score > EXP-037 51.4286% AND metric_mAA > EXP-037 34.6154% [1e-9 tol], OR overall rel RMS < EXP-037 0.9416% AND metric not lower [score>=baseline & mAA>=baseline, 1e-9 tol])",
+  "best_variant_rule": "among candidate variants A1,A2,B1,B2,C1 passing ba_converged with clusterness 100%, pick highest score, then highest mAA, then lowest rel RMS, then lowest abs median; if none converged, same ranking over all candidates",
+  "overall_verdict": "positive iff the best variant satisfies positive; positives list reported; no post-hoc threshold changes",
+  "seed_check_plan": "time permitting (elapsed < 240 s before start): run best variant's seed-dependent form on EXP-038 seeds 101 and 202: B1/B2 -> EXP-038 random_uniform_multiview_2000 tracks + B stage; C1 -> quality_gated_random_2000 tracks + B1 stage; A1 -> quality_gated_random_2000 tracks + baseline stages; A2 -> skipped (deterministic full eligible pool). Descriptive comparison vs EXP-038 stored seed runs; does not change main verdict"
+ },
+ "resource_budget": {
+  "cpu_threads": 4,
+  "target_total_wall_s": [
+   240,
+   360
+  ],
+  "gpu": "none",
+  "kaggle_submission": false,
+  "seed_check_elapsed_limit_s": 240.0
+ }
+}

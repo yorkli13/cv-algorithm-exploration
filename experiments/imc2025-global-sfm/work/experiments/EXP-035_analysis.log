@@ -1,0 +1,107 @@
+============================================================================================================
+EXP-035: ETs multi-view tracks + DLT triangulation + lightweight robust Bundle Adjustment on EXP-033/034
+started UTC: 2026-12-22T10:33:12Z
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 cv2=4.13.0 scipy=1.15.3 h5py=3.12.1
+threads: OMP=4 MKL=4 cv2.getNumThreads()=4 cpus=16
+EXP-033 ref sha256=732782ab760303370d77c9c9f3c8499b18124c38e87ac9b0dda565181ca4e467 | EXP-034 ref sha256=e735629c42b4fdcdf1716349a7d004f6f2456734b9edfecb3d3b644fc7ec368f
+pre-registration: work\experiments\EXP-035_preregistration.json sha256=ba7f1eac0bc32148a90e594c2fded087cd93a48480095e11945ff52999c471b6
+============================================================================================================
+
+[1] Sanity checks (orientation / projection+DLT+gauge / synthetic BA)
+  orientation h5 unit test: passed=True rows_match_expected=True buggy_differs=True
+  synthetic projection/DLT/gauge: passed=True max_homog_pix_diff=2.27e-13 pose_roundtrip=2.22e-16 dlt_max_3d_err=2.33e-14 dlt_max_reproj_px=3.81e-13 depth_ok=200/200 wrong_sign_c_depth_ok=0/200 gauge_pix_diff=3.69e-13
+  synthetic BA: passed=True | fixedR success=True nfev=22 cost 9274.583->5.910 reproj_rms 27.028->0.314 center_rel_med 0.1240->0.0030 jac_ok=True | jointR success=True nfev=35 cost 9294.985->5.649 reproj_rms 27.046->0.307 rot_err_med 0.7436->0.1038 center_rel_med 0.1240->0.0092 jac_ok=True
+
+[2] ETs data load + EXP-033 Stage A/B + EXP-034 Stage C reproduction (primary recon_pinhole K)
+  ETs images=22 keypoints=89943 stored_pairs=157 key1>key2=125 raw_matches=68914
+  raw matches validation: all_indices_in_range=True dup_rows=0 kp_outside=0
+  K recon_pinhole: primary=21 fallback=1 models=['SIMPLE_PINHOLE'] f=[167.58,773.18] k_range=[0.0, 0.0] all_legal=True
+  source hashes: keypoints=a5b3f9aca75e matches=022876f4ae21
+  Stage A: pairs=157 reliable=96 time=0.576s | Stage B RA: median global rot err=1.4810 deg vs stored 1.4810 (diff 0.00000); root-gauge dR max=4.96e-10 over 21 images -> passed=True
+  Stage C comp0: nodes=10 edges=31 root=another_et_another_et002.png pruned=['outliers_out_et003.png'] | nonlinear nfev=24 success=True dir_resid med 1.083 deg
+  Stage C comp1: nodes=9 edges=25 root=et_et001.png pruned=[] | nonlinear nfev=27 success=True dir_resid med 1.225 deg
+  centers recovered for 19/22 images; without=['outliers_out_et001.png', 'outliers_out_et002.png', 'outliers_out_et003.png']
+  EXP-034 baseline center reproduction: compared=19 max|diff|=4.96e-10 scene_map_equal=True -> passed=True
+
+[3] Evaluation plumbing (GT eval only) + EXP-034 baseline metric reproduction
+  baseline metric reproduction: score 3.7736% (stored 3.7736%) mAA 1.9231% (stored 1.9231%) clusterness 100.00% -> passed=True; center eval reproduction=True
+  baseline center error: overall abs med=0.1640 rms=0.2553 rel med=0.0375 rel rms=0.0624
+    [another_ET] n=10/10 sceneRMS=3.9249 abs med=0.1944 rel med=0.0495 rel rms=0.0702 Horn mAA=0.0
+    [ET] n=9/9 sceneRMS=4.4077 abs med=0.1531 rel med=0.0347 rel rms=0.0523 Horn mAA=0.041666666666666664
+
+[4] Multi-view keypoint tracks + DLT triangulation per component (reliable 2-core edges only)
+  comp0 (10 nodes, 31 edges): match_rows=31527 unique_obs=26093 tracks>=2=7674 (conflicts_discarded=6824, merges=17386)
+    valid points=6227 (len>=3: 3733; reject depth=38 rms>=20.0px=336 parallax<2.0deg=1073 svd=0); valid obs reproj med=2.419px mean=4.009px p90=8.930px; parallax med=18.88deg; min_depth med=1.274
+    BA sample: selected=2000 tracks (len>=3: 2000, obs=10097) length_hist={'4': 805, '5': 644, '6': 304, '7': 160, '8': 70, '9': 17} parallax med=29.55deg track_rms_med=3.522px time=0.674s
+  comp1 (9 nodes, 25 edges): match_rows=25668 unique_obs=24599 tracks>=2=7307 (conflicts_discarded=3134, merges=16548)
+    valid points=6390 (len>=3: 3696; reject depth=0 rms>=20.0px=917 parallax<2.0deg=0 svd=0); valid obs reproj med=3.356px mean=5.299px p90=12.878px; parallax med=12.06deg; min_depth med=2.363
+    BA sample: selected=2000 tracks (len>=3: 2000, obs=8691) length_hist={'3': 145, '4': 1412, '5': 204, '6': 124, '7': 77, '8': 37, '9': 1} parallax med=23.90deg track_rms_med=6.467px time=0.620s
+
+[5] Sparse robust Bundle Adjustment per component (BA_fixedR primary; BA_jointR secondary)
+  comp0 BA_fixedR: npts=2000 nobs=10097 nparams=6026 success=True status=2 nfev=27 cost 145916.334->23304.222 (scipy diff 0.0e+00) jac_ok=True (2.76e-09) time=0.37s
+    reproj before: obs med=3.182 rms=8.481 p90=14.254px | after: obs med=0.988 rms=2.731 p90=3.323px | track_rms med 3.522->1.206 rms 7.914->2.854px
+    depths min 0.5252->0.6376 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 | center disp rms=0.0622 max=0.1195 (umeyama-aligned rms=0.0561 max=0.1113)
+  comp0 BA_jointR: npts=2000 nobs=10097 nparams=6053 success=True status=2 nfev=17 cost 23304.222->8617.349 (scipy diff 0.0e+00) jac_ok=True (3.45e-09) time=0.58s
+    reproj before: obs med=0.988 rms=2.731 p90=3.323px | after: obs med=0.612 rms=1.772 p90=1.618px | track_rms med 1.206->0.724 rms 2.854->1.777px
+    depths min 0.6376->0.6634 all_pos=True | rotation change vs RA (non-root) med=0.861 p90=3.686 max=8.486 deg root=0.00e+00 | center disp vs fixedR rms=0.1000 max=0.2673 | gauge_err=0.00e+00
+  comp1 BA_fixedR: npts=2000 nobs=8691 nparams=6023 success=True status=2 nfev=33 cost 198338.672->27905.681 (scipy diff 0.0e+00) jac_ok=True (3.96e-09) time=0.29s
+    reproj before: obs med=5.504 rms=10.078 p90=18.113px | after: obs med=1.503 rms=3.348 p90=4.116px | track_rms med 6.467->1.709 rms 9.864->3.242px
+    depths min 0.9732->0.9739 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 | center disp rms=0.0528 max=0.1328 (umeyama-aligned rms=0.0440 max=0.0952)
+  comp1 BA_jointR: npts=2000 nobs=8691 nparams=6047 success=True status=2 nfev=23 cost 27905.681->11506.093 (scipy diff 0.0e+00) jac_ok=True (3.53e-09) time=0.51s
+    reproj before: obs med=1.503 rms=3.348 p90=4.116px | after: obs med=0.532 rms=2.518 p90=1.682px | track_rms med 1.709->0.618 rms 3.242->2.421px
+    depths min 0.9739->1.0097 all_pos=True | rotation change vs RA (non-root) med=1.990 p90=2.736 max=2.822 deg root=0.00e+00 | center disp vs fixedR rms=0.0446 max=0.0674 | gauge_err=0.00e+00
+
+[6] Evaluation of BA results (GT eval only): Umeyama centers + third_party metric
+  --- baseline_nonlinear_TA ---
+    [another_ET] centers=10/10 sceneRMS=3.9249 abs med/mean/p90/max=0.1944/0.2412/0.4791/0.4820 rms=0.2756 | rel med=0.0495 rms=0.0702 | Horn mAA=0.0 hits={'0.002': 2, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 3} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+    [ET] centers=9/9 sceneRMS=4.4077 abs med/mean/p90/max=0.1531/0.1848/0.3260/0.5382 rms=0.2307 | rel med=0.0347 rms=0.0523 | Horn mAA=0.041666666666666664 hits={'0.002': 1, '0.005': 1, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 4} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+    [overall n=19] abs med/mean/p90/max=0.1640/0.2145/0.4795/0.5382 rms=0.2553 | rel med=0.0375 rms=0.0624
+    metric ETs-only: score=3.7736% mAA=1.9231% clusterness=100.0000% (A=1/52 cluster 19/19; crosscheck=True diff=0.0e+00)
+      GT[ET] <-> user[cluster1]: n_common=9 user_scene_sum=9 mAA=0.0417 hits={'0.002': 1, '0.005': 1, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 4} beyond_to_dec=1
+      GT[another_ET] <-> user[cluster0]: n_common=10 user_scene_sum=10 mAA=0.0000 hits={'0.002': 2, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 3} beyond_to_dec=0
+  --- BA_fixedR ---
+    [another_ET] centers=10/10 sceneRMS=3.9249 abs med/mean/p90/max=0.1250/0.1527/0.2770/0.4236 rms=0.1875 | rel med=0.0318 rms=0.0478 | Horn mAA=0.10714285714285714 hits={'0.002': 0, '0.005': 1, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 1}
+    [ET] centers=9/9 sceneRMS=4.4077 abs med/mean/p90/max=0.1396/0.1388/0.2225/0.2413 rms=0.1513 | rel med=0.0317 rms=0.0343 | Horn mAA=0.0 hits={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 3} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+    [overall n=19] abs med/mean/p90/max=0.1279/0.1461/0.2452/0.4236 rms=0.1713 | rel med=0.0317 rms=0.0419
+    metric ETs-only: score=10.9091% mAA=5.7692% clusterness=100.0000% (A=3/52 cluster 19/19; crosscheck=True diff=0.0e+00)
+      GT[ET] <-> user[cluster1]: n_common=9 user_scene_sum=9 mAA=0.0000 hits={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 3, '0.04': 3} beyond_to_dec=0
+      GT[another_ET] <-> user[cluster0]: n_common=10 user_scene_sum=10 mAA=0.1071 hits={'0.002': 0, '0.005': 1, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5} beyond_to_dec=3
+  --- BA_jointR ---
+    [another_ET] centers=10/10 sceneRMS=3.9249 abs med/mean/p90/max=0.0280/0.0331/0.0581/0.0672 rms=0.0385 | rel med=0.0071 rms=0.0098 | Horn mAA=0.2857142857142857 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 6, '0.04': 7} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 4, '0.04': 6}
+    [ET] centers=9/9 sceneRMS=4.4077 abs med/mean/p90/max=0.0355/0.0515/0.0900/0.0981 rms=0.0587 | rel med=0.0081 rms=0.0133 | Horn mAA=0.125 hits={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 5}
+    [overall n=19] abs med/mean/p90/max=0.0306/0.0418/0.0799/0.0981 rms=0.0491 | rel med=0.0078 rms=0.0116
+    metric ETs-only: score=34.9206% mAA=21.1538% clusterness=100.0000% (A=11/52 cluster 19/19; crosscheck=True diff=0.0e+00)
+      GT[ET] <-> user[cluster1]: n_common=9 user_scene_sum=9 mAA=0.1250 hits={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5} beyond_to_dec=3
+      GT[another_ET] <-> user[cluster0]: n_common=10 user_scene_sum=10 mAA=0.2857 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 6, '0.04': 7} beyond_to_dec=8
+
+  --- comparison vs EXP-034 nonlinear baseline ---
+  BA_fixedR: overall abs median reduction=21.98% rms reduction=32.91% rel median reduction=15.56% rel rms reduction=32.78%
+    [another_ET] abs med 0.1944->0.1250 (35.72%); rel med 0.0495->0.0318 (35.72%, ratio 0.643); rel rms ratio 0.680; Horn mAA 0.0->0.10714285714285714
+    [ET] abs med 0.1531->0.1396 (8.81%); rel med 0.0347->0.0317 (8.81%, ratio 0.912); rel rms ratio 0.656; Horn mAA 0.041666666666666664->0.0
+    metric delta: score +7.1355pp, mAA +3.8462pp, clusterness +0.0000pp
+  BA_jointR: overall abs median reduction=81.32% rms reduction=80.76% rel median reduction=79.18% rel rms reduction=81.40%
+    [another_ET] abs med 0.1944->0.0280 (85.59%); rel med 0.0495->0.0071 (85.59%, ratio 0.144); rel rms ratio 0.140; Horn mAA 0.0->0.2857142857142857
+    [ET] abs med 0.1531->0.0355 (76.80%); rel med 0.0347->0.0081 (76.80%, ratio 0.232); rel rms ratio 0.254; Horn mAA 0.041666666666666664->0.125
+    metric delta: score +31.1471pp, mAA +19.2308pp, clusterness +0.0000pp
+
+[7] Diagnostics (GT eval only): implied world direction errors and jointR rotation change/error
+  implied center-direction error vs GT [baseline]: overall med=1.583 p90=4.149 max=5.447 deg (n=56); per_scene={'another_ET': 1.502, 'ET': 1.69}
+  implied center-direction error vs GT [BA_fixedR]: overall med=1.583 p90=4.452 max=7.580 deg (n=56); per_scene={'another_ET': 1.117, 'ET': 2.209}
+  implied center-direction error vs GT [BA_jointR]: overall med=0.611 p90=1.751 max=5.041 deg (n=56); per_scene={'another_ET': 0.465, 'ET': 0.774}
+  jointR global rotation error vs GT (per-scene Kabsch aligned): overall med=0.304 deg vs RA baseline 1.481 deg
+
+[8] Pre-registered criteria
+  sanity_and_reproduction_all_passed=True (jacobian_all=True)
+  [BA_fixedR] ba_converged=True center_improved=True (overall_sig=True scene_sig=True) metric_improved=True -> positive=True partial=False verdict=positive
+  [BA_jointR] ba_converged=True center_improved=True (overall_sig=True scene_sig=True) metric_improved=True -> positive=True partial=False verdict=positive
+  overall_verdict=positive
+
+[9] Resources / cleanup / integrity
+  total wall=4.59s; timings: sanity_s=0.119s, load_data_s=0.041s, stage_a_s=0.578s, stage_b_ra_s=0.084s, baseline_ta_s=0.028s, baseline_eval_s=0.065s, tracks_triangulation_s=1.304s, ba_total_s=1.855s, evaluation_s=0.171s, diagnostics_s=0.003s, cleanup_s=0.000s
+  resources: {"wall_s": 4.5945579999970505, "n_samples": 41, "proc_cpu_percent_mean": 98.22439024390243, "proc_cpu_percent_max": 114.7, "sys_cpu_percent_mean": 16.014634146341464, "sys_cpu_percent_max": 29.8, "rss_max_mb": 139.12109375, "rss_mean_mb": 123.6234756097561, "peak_wset_max_mb": 150.5625, "cpu_user_s": 4.234375, "cpu_system_s": 0.390625}
+  cleanup: removed_files=['work/experiments/EXP-035_tmp/gt_ETs.csv', 'work/experiments/EXP-035_tmp/th_ETs.csv'] removed_bytes=5559 tmp_dir_removed=True
+  integrity protected: files before=150 after=150 all_unchanged=True added=[] removed=[] changed=[]
+  integrity all targets (incl. EXP-033/034 artifacts and __pycache__): files before=165 after=165 all_unchanged=True added=[] removed=[] changed=[]
+  EXPERIMENT_LOG untouched by script: True
+
+[10] Done. Results JSON: work/experiments/EXP-035_results.json

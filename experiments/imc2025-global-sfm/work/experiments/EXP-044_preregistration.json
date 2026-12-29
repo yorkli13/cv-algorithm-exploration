@@ -1,0 +1,92 @@
+{
+ "experiment_id": "EXP-044",
+ "title": "Unstable-camera local diagnostics + multi-round IRLS / adaptive robust soft reweighting on V2 radial BA (ETs)",
+ "date_utc": "2026-12-23T02:42:53Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "OPENBLAS_NUM_THREADS": 4,
+  "NUMEXPR_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels/thresholds used ONLY for evaluation, metric scoring and clearly labeled eval diagnostics. GT never participates in track selection, residual weights/guards, BA, stopping, diagnosis features, variant selection or submission generation.",
+ "hypotheses": {
+  "H_base": "Static sanity and RA/TA/tracks-pool reproduction pass; deterministic IRLS-1 (S1 60/S2 150/S3 1500 + V2 weights from S3 + weighted S4 cap 4800) reproduces EXP-041 C1 exactly (comp0/comp1 S4 nfev 82/2437, status 2/2, cost 6265.5361/6259.7159, metric 57.5342/40.3846/100, relRMS 0.8717%, submission sha 4087ba46...); IRLS-1 seeds 101/202/303 reproduce stored EXP-041 C1 seed results.",
+  "H_local_diag": "Cross-seed unstable cameras (et_et004/003/000, another_et_008 etc.) are expected to show GT-free local signatures: lower observation/track support or lower parallax/baseline/robust pair coverage, higher initial/S3 residual tails and/or higher V2 downweight fraction, and the weakest seed (202 by metric) should lose constraint support on these cameras. Features are computed without GT; GT only labels errors.",
+  "H_irls": "After weighted S4 convergence, recomputing V2 weights from final residuals changes only a small fraction of observations (mostly near the 8px boundary), guards stay satisfied, and warm-started extra weighted solves converge strictly (status=2, nfev<4800) with modest pose changes. Direction of metric/center change is not assumed; primary is fixed by iteration count, never by metric.",
+  "H_secondary": "Exploratory deterministic secondary: replacing fixed 8px/4px thresholds by S3 robust MAD-scale (sigma=1.4826*MAD, scale=2*sigma, threshold=4*sigma) with the same guard/floor is a principled adaptive alternative; may over-downweight and bind coverage guard; not part of primary criteria."
+ },
+ "fixed_design": {
+  "reuse": "EXP-033..041 read-only in-memory modules; ETs featureout; PRIMARY_CFG identical to EXP-037/040/041.",
+  "ba_optimizer": {
+   "method": "trf",
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "x_scale": "jac",
+   "xtol": 1e-07,
+   "ftol": 1e-07,
+   "gtol": 1e-07
+  },
+  "stages_common": {
+   "S1": [
+    "intr",
+    60
+   ],
+   "S2": [
+    "pose",
+    150
+   ],
+   "S3": [
+    "all",
+    1500,
+    "after_action=reweight_cov"
+   ]
+  },
+  "v2_weight_rule_identical": {
+   "thr_px": 8.0,
+   "scale_px": 4.0,
+   "w_floor": 0.02,
+   "per_image_retained_weight_frac_min": 0.8,
+   "per_track_min_active_ge_0.5": 2,
+   "formula": "w=1 if r<=8 else 1/(1+((r-8)/4)^2), floor .02; per-image raise toward 1 to >=80%; per-track raise lowest-residual to >=0.5 until >=2; all tracks/obs retained; weights frozen per solve."
+  },
+  "irls_primary": {
+   "name": "IRLS_max2extra",
+   "max_extra_reweights": 2,
+   "weighted_solves": "IRLS-1 uses V2 weights from S3 residual; IRLS-2 uses V2 weights recomputed from IRLS-1 final residual; IRLS-3 uses V2 weights recomputed from IRLS-2 final residual; each solve warm-started, cap 4800, active all, soft_l1 f_scale=4, same bounds/tolerances",
+   "fixed_primary_decision": "final state of IRLS-3 if reached; if before running a next solve max|w_next-w_current| < 1e-3 (numerically identical weights) stop and take last solved round. No metric-based early stopping.",
+   "post_final": "after final solve compute one more V2 weight update from final residual for stability diagnostics only (not solved)."
+  },
+  "secondary_optional": {
+   "name": "A1_adaptive_mad",
+   "deterministic_only": true,
+   "time_gate": "run only if elapsed wall after deterministic + 3 seeds < 420 s; otherwise skipped and recorded",
+   "rule": "at S3 residual r: med=median(r), sigma=1.4826*median(|r-med|), s=2*sigma, T=2*s=4*sigma; w=1 if r<=T else 1/(1+((r-T)/s)^2), floor 0.02; same per-image >=80% and per-track >=2 active guards, all obs retained; single weighted S4 solve cap 4800"
+  },
+  "seeds": [
+   101,
+   202,
+   303
+  ],
+  "seed_rule": "EXP-038 random_uniform_multiview_2000: rng([seed,cid]).choice(valid len>=3 pool, 2000, replace=False)",
+  "diagnostics": "Per-camera per-checkpoint (pinhole jointR init, S3, IRLS-1..final) GT-free features: obs/tracks, track lengths, pairwise parallax angle, camera baseline & baseline/depth, shared-track pair coverage >=5, residual median/RMS/p90/p95/max/frac>4/>8/>16px, V2 weight sums/loss/downweight counts, guard; plus cross-seed aligned per-camera center/rotation spread (GT-free) and GT error labels (eval only).",
+  "evaluation": "EXP-039 evaluate_states_039 (official third_party/metric.py + Umeyama centers + global rotations); temp filtered GT in EXP-044_tmp cleaned."
+ },
+ "criteria": {
+  "sanity_baseline_repro": "static sanity (orientation, radial formula, synthetic radial BA, pinhole equivalence) AND flow reproduction (RA/TA/pools) AND all stages Jacobian FD passed AND deterministic IRLS-1 reproduces EXP-041 C1 exactly (stages 0..3 nfev/status/cost within 1e-6, metric/center diffs <1e-9, IRLS-1 CSV sha == archived C1 sha) AND seeds IRLS-1 reproduce stored C1 metrics within 1e-6.",
+  "deterministic_main_gate": "det final IRLS round both components final stage success, status==2, nfev<4800, ok_ba_converged=True; all stages success and no cap; clusterness==100%; coverage_ok (zero zero-obs images, all tracks/obs retained, per-image retained weight frac >=0.80, min obs >=50, per-track >=2 obs weight>=0.5, weights finite within [floor,1]); depths>0, gauge ok, k/f bounds ok.",
+  "strong_positive": "sanity_baseline_repro AND deterministic_main_gate AND 3/3 seeds both components final strict status2 noncap and ok_ba_converged AND clusterness 100% all runs AND coverage_ok all runs AND [ (det score > 57.53424657534247 AND det mAA > 40.38461538461539 AND det relRMS <= 0.008717218715371483) OR (3-seed mean score > 54.83945785315648 AND mean mAA > 37.820512820512825 AND mean relRMS <= 0.007885326255960641) ].",
+  "partial_positive": "sanity_baseline_repro AND deterministic_main_gate AND NOT strong_positive AND [ (det score >= 57.53424657534247 AND det mAA >= 40.38461538461539 AND det relRMS < 0.008717218715371483) OR (3/3 seeds strict status2 noncap & ok & clusterness 100% & coverage_ok AND at least one of mean score > 54.8395, mean mAA > 37.8205, mean relRMS < 0.7885%, mean absMed < C1 3-seed mean absMed, mean absRMS < C1 3-seed mean absRMS) ].",
+  "otherwise": "negative_or_partial; report all component booleans, no threshold changes, no seed deletion, secondary and intermediate rounds are exploratory only."
+ },
+ "resource_budget": {
+  "cpu_threads": 4,
+  "target_total_wall_s": [
+   360,
+   540
+  ],
+  "gpu": "none",
+  "kaggle_submission": false
+ }
+}

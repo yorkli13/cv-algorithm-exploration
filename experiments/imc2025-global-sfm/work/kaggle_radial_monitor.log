@@ -1,0 +1,107 @@
+[2026-12-28T14:26:56] ======================================================================
+[2026-12-28T14:26:56] monitor started: kernel=yorkli13/imc25-gpu-radial v1 competition=image-matching-challenge-2025-ongoing baseline=27.20059
+[2026-12-28T14:26:57] kernel status -> QUEUED (failure_message=None)
+[2026-12-28T14:28:13] kernel status = QUEUED
+[2026-12-28T14:29:30] kernel status = QUEUED
+[2026-12-28T14:30:46] kernel status = QUEUED
+[2026-12-28T14:32:02] kernel status = QUEUED
+[2026-12-28T14:33:17] kernel status = QUEUED
+[2026-12-28T14:34:33] kernel status = QUEUED
+[2026-12-28T14:35:50] kernel status = QUEUED
+[2026-12-28T14:37:05] kernel status = QUEUED
+[2026-12-28T14:38:21] kernel status = QUEUED
+[2026-12-28T14:39:37] kernel status = QUEUED
+[2026-12-28T14:40:53] kernel status = QUEUED
+[2026-12-28T14:42:09] kernel status = QUEUED
+[2026-12-28T14:43:25] kernel status = QUEUED
+[2026-12-28T14:44:41] kernel status = QUEUED
+[2026-12-28T14:45:57] kernel status = QUEUED
+[2026-12-28T14:47:13] kernel status = QUEUED
+[2026-12-28T14:48:28] kernel status = QUEUED
+[2026-12-28T14:49:45] kernel status = QUEUED
+[2026-12-28T14:51:00] kernel status = QUEUED
+[2026-12-28T14:52:16] kernel status = QUEUED
+[2026-12-28T14:53:32] kernel status = QUEUED
+[2026-12-28T14:54:48] kernel status = QUEUED
+[2026-12-28T14:56:05] kernel status = QUEUED
+[2026-12-28T14:57:21] kernel status = QUEUED
+[2026-12-28T14:58:37] kernel status = QUEUED
+[2026-12-28T14:59:54] kernel status = QUEUED
+[2026-12-28T15:01:09] kernel status = QUEUED
+[2026-12-28T15:02:26] kernel status = QUEUED
+[2026-12-28T15:03:47] kernel status = QUEUED
+[2026-12-28T15:05:03] kernel status = QUEUED
+[2026-12-28T15:06:19] kernel status = QUEUED
+[2026-12-28T15:07:35] kernel status -> RUNNING (failure_message=None)
+[2026-12-28T15:08:51] kernel status = RUNNING
+[2026-12-28T15:10:07] kernel status = RUNNING
+[2026-12-28T15:11:23] kernel status = RUNNING
+[2026-12-28T15:12:39] kernel status -> COMPLETE (failure_message=None)
+[2026-12-28T15:12:39] kernel COMPLETE after 2742s
+[2026-12-28T15:12:42] competition_submit_code attempt 1 result: {"message": "", "ref": 60601433}
+[2026-12-28T15:12:42] new submission: ref=60601433 status=PENDING public_score='' description='simple-radial camera model' error_description='' date=2026-12-28 07:12:40.087000
+[2026-12-28T15:17:52] submission still: ref=60601433 status=PENDING public_score='' (elapsed 309s)
+[2026-12-28T15:23:03] submission still: ref=60601433 status=PENDING public_score='' (elapsed 620s)
+[2026-12-28T15:28:09] submission still: ref=60601433 status=PENDING public_score='' (elapsed 925s)
+[2026-12-28T15:33:13] submission still: ref=60601433 status=PENDING public_score='' (elapsed 1229s)
+[2026-12-28T15:38:17] submission still: ref=60601433 status=PENDING public_score='' (elapsed 1533s)
+[2026-12-28T15:43:29] submission still: ref=60601433 status=PENDING public_score='' (elapsed 1845s)
+[2026-12-28T15:48:34] submission still: ref=60601433 status=PENDING public_score='' (elapsed 2150s)
+[2026-12-28T15:53:37] submission still: ref=60601433 status=PENDING public_score='' (elapsed 2454s)
+[2026-12-28T15:58:43] submission still: ref=60601433 status=PENDING public_score='' (elapsed 2760s)
+[2026-12-28T16:03:47] submission still: ref=60601433 status=PENDING public_score='' (elapsed 3064s)
+[2026-12-28T16:08:55] submission still: ref=60601433 status=PENDING public_score='' (elapsed 3370s)
+[2026-12-28T16:14:00] submission still: ref=60601433 status=PENDING public_score='' (elapsed 3677s)
+[2026-12-28T16:19:05] submission still: ref=60601433 status=PENDING public_score='' (elapsed 3982s)
+[2026-12-28T16:24:09] submission still: ref=60601433 status=PENDING public_score='' (elapsed 4286s)
+[2026-12-28T16:29:17] submission still: ref=60601433 status=PENDING public_score='' (elapsed 4594s)
+[2026-12-28T16:34:20] submission still: ref=60601433 status=PENDING public_score='' (elapsed 4898s)
+[2026-12-28T16:39:25] submission still: ref=60601433 status=PENDING public_score='' (elapsed 5202s)
+[2026-12-28T16:44:30] submission still: ref=60601433 status=PENDING public_score='' (elapsed 5507s)
+[2026-12-28T16:49:35] submission still: ref=60601433 status=PENDING public_score='' (elapsed 5812s)
+[2026-12-28T16:54:40] submission still: ref=60601433 status=PENDING public_score='' (elapsed 6117s)
+[2026-12-28T16:59:45] submission still: ref=60601433 status=PENDING public_score='' (elapsed 6422s)
+[2026-12-28T17:04:49] submission still: ref=60601433 status=PENDING public_score='' (elapsed 6726s)
+[2026-12-28T17:09:54] submission still: ref=60601433 status=PENDING public_score='' (elapsed 7031s)
+[2026-12-28T17:14:58] submission still: ref=60601433 status=PENDING public_score='' (elapsed 7335s)
+[2026-12-28T17:20:03] submission still: ref=60601433 status=PENDING public_score='' (elapsed 7640s)
+[2026-12-28T17:25:07] submission still: ref=60601433 status=PENDING public_score='' (elapsed 7945s)
+[2026-12-28T17:30:11] submission still: ref=60601433 status=PENDING public_score='' (elapsed 8248s)
+[2026-12-28T17:35:16] submission still: ref=60601433 status=PENDING public_score='' (elapsed 8553s)
+[2026-12-28T17:40:20] submission still: ref=60601433 status=PENDING public_score='' (elapsed 8857s)
+[2026-12-28T17:45:27] submission still: ref=60601433 status=PENDING public_score='' (elapsed 9164s)
+[2026-12-28T17:50:34] submission still: ref=60601433 status=PENDING public_score='' (elapsed 9471s)
+[2026-12-28T17:55:38] submission still: ref=60601433 status=PENDING public_score='' (elapsed 9775s)
+[2026-12-28T18:00:41] submission still: ref=60601433 status=PENDING public_score='' (elapsed 10079s)
+[2026-12-28T18:05:49] submission still: ref=60601433 status=PENDING public_score='' (elapsed 10387s)
+[2026-12-28T18:10:55] submission still: ref=60601433 status=PENDING public_score='' (elapsed 10692s)
+[2026-12-28T18:15:59] submission still: ref=60601433 status=PENDING public_score='' (elapsed 10996s)
+[2026-12-28T18:21:05] submission still: ref=60601433 status=PENDING public_score='' (elapsed 11302s)
+[2026-12-28T18:26:08] submission still: ref=60601433 status=PENDING public_score='' (elapsed 11606s)
+[2026-12-28T18:31:13] submission still: ref=60601433 status=PENDING public_score='' (elapsed 11910s)
+[2026-12-28T18:36:18] submission still: ref=60601433 status=PENDING public_score='' (elapsed 12215s)
+[2026-12-28T18:41:22] submission still: ref=60601433 status=PENDING public_score='' (elapsed 12519s)
+[2026-12-28T18:46:28] submission still: ref=60601433 status=PENDING public_score='' (elapsed 12825s)
+[2026-12-28T18:51:35] submission still: ref=60601433 status=PENDING public_score='' (elapsed 13131s)
+[2026-12-28T18:56:40] submission still: ref=60601433 status=PENDING public_score='' (elapsed 13437s)
+[2026-12-28T19:01:47] submission still: ref=60601433 status=PENDING public_score='' (elapsed 13744s)
+[2026-12-28T19:06:51] submission still: ref=60601433 status=PENDING public_score='' (elapsed 14048s)
+[2026-12-28T19:11:58] submission still: ref=60601433 status=PENDING public_score='' (elapsed 14354s)
+[2026-12-28T19:17:03] submission still: ref=60601433 status=PENDING public_score='' (elapsed 14660s)
+[2026-12-28T19:22:08] submission still: ref=60601433 status=PENDING public_score='' (elapsed 14965s)
+[2026-12-28T19:27:16] submission still: ref=60601433 status=PENDING public_score='' (elapsed 15272s)
+[2026-12-28T19:32:24] submission still: ref=60601433 status=PENDING public_score='' (elapsed 15580s)
+[2026-12-28T19:37:28] submission still: ref=60601433 status=PENDING public_score='' (elapsed 15886s)
+[2026-12-28T19:42:33] submission still: ref=60601433 status=PENDING public_score='' (elapsed 16190s)
+[2026-12-28T19:43:34] new submission: ref=60601433 status=COMPLETE public_score='30.44300' description='simple-radial camera model' error_description='' date=2026-12-28 07:12:40.087000
+[2026-12-28T19:43:34] FATAL AttributeError: 'NoneType' object has no attribute 'startswith'
+Traceback (most recent call last):
+  File "C:\Users\Administrator\AppData\Local\Temp\opencode\monitor_radial.py", line 429, in <module>
+    main()
+  File "C:\Users\Administrator\AppData\Local\Temp\opencode\monitor_radial.py", line 404, in main
+    if state.get("error", "").startswith("competition_submit_code failed"):
+AttributeError: 'NoneType' object has no attribute 'startswith'
+
+
+[2026-12-28T19:44:04] verified via Kaggle API: kernel status=COMPLETE failure_message=None; submission ref=60601433 status=COMPLETE public_score=30.44300 description='simple-radial camera model' error_description=''
+[2026-12-28T19:45:00] FINAL (manually finalized after post-score monitor bug): kernel COMPLETE, submitted=true, ref=60601433, public_score=30.443, baseline=27.20059, delta=+3.24241, improved=true, total monitor elapsed=19084s

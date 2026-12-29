@@ -1,0 +1,126 @@
+================================================================================================================
+EXP-048: Support-Balanced Weighting (SBW) on EXP-041 C1 radial BA: deterministic + 3-seed verification (ETs)
+started UTC: 2026-12-23T07:19:22Z
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 cv2=4.13.0 scipy=1.15.3 h5py=3.12.1 pycolmap=3.11.1
+threads: OMP=4 MKL=4 cv2.getNumThreads()=4 cpus=16
+refs sha256: EXP-046=a251ffc85b191bdf.. EXP-045=c584d2b3539c0f29.. EXP-044=ac4a97097b313888.. EXP-041=09e76ccea4362e1a.. EXP-040=633e79dae0c7c45f.. EXP-039=1ddc790c69cb1aa9.. EXP-038=ccb0d2523e0f826c.. EXP-037=49ac52dece083ce2.. | prereg sha256=d61de06149c85f1c2f2ef46b8260d92c2b27dd43bf799af2ee6cc123685af1ea
+SBW fixed rule: support-balanced weighting on C1 V2 base weights: W_i=sum_j w_ij; n_ref=median_i W_i; alpha_i=clip(sqrt(n_ref/W_i),0.5,2.0); w'_ij=alpha_i*w_ij; frozen at S3; no obs/track deletion; no post-scale guard; scaled S4 cap4800
+================================================================================================================
+
+[0] Static sanity: orientation / pycolmap SIMPLE_RADIAL formula / synthetic radial BA / pinhole equivalence
+  orientation=True | pycolmap SIMPLE_RADIAL max_diff=5.68e-14px passed=True | synthetic radial BA=True | pinhole equiv=True -> static_ok=True
+
+[1] ETs data load + RA/TA/tracks pool reproduction (once, reused)
+  data: images=22 keypoints=89943 raw_matches=68914 K_primary=21 fallback=1
+  RA/TA/tracks pool reproduction: ra_ok=True (median 1.4810 deg) ta_ok=True pools_ok=True keep_edges=57 -> flow_repro_ok=True
+  components: comp0 nodes=10 comp1 nodes=9 (total 19)
+
+[2] Baseline selection reproduction: deterministic top-2000 and seeds 101/202/303 (obs, tracks, sha16 vs stored EXP-041 C1)
+  selection reproduction all_ok=True | det_comp0:10097obs ok=True; det_comp1:8691obs ok=True; seed101_comp0:8376obs ok=True; seed101_comp1:7410obs ok=True; seed202_comp0:8338obs ok=True; seed202_comp1:7471obs ok=True; seed303_comp0:8392obs ok=True; seed303_comp1:7474obs ok=True
+
+[3] Deterministic run: fresh selection/pinhole/S1-S3 shared, then C1 S4 reproduction and SBW S4
+  [det comp0] fresh S3 nfev=[4, 5, 94] status=[2, 2, 2] | V2 loss=0.2652% >8px=44 guard=0
+  [det comp1] fresh S3 nfev=[4, 21, 474] status=[2, 2, 2] | V2 loss=0.6390% >8px=98 guard=0
+  C1 det repro: S4 nfev=82/2437 status=2/2 cost=6265.536087/6259.715868 | score=57.5342% mAA=40.3846% cluster=100.0% A=21/52 | absMed=25.166mm relRMS=0.8717% | sha=4087ba46ed20111c..
+  C1 det repro passed=True mismatches=[] | det S3/V2 check passed=True | gate=True pair=True
+  [SBW_det comp0] alpha: min=0.8721 max=2.0000 mean=1.2344 up=5 down=5 clip_lo=0 clip_hi=2 n_ref=1200.62 W_base_total=10070.22 -> W_scaled_total=10332.64
+      alpha per cam: another_et_another_et001:0.926, another_et_another_et002:0.872, another_et_another_et003:0.995, another_et_another_et004:0.905, another_et_another_et005:0.911, another_et_another_et006:1.005, another_et_another_et007:1.172, another_et_another_et008:1.558, another_et_another_et009:2.000, another_et_another_et010:2.000
+      scaled weights: min=0.0178 max=2.0000 mean=1.0233 loss%=-2.3338 changed>1e-4=10097/10097 | base frac min=0.99438 scaled frac min=0.86856 (downweighted cams: ['another_et_another_et001', 'another_et_another_et002', 'another_et_another_et003', 'another_et_another_et004', 'another_et_another_et005']) | track act base/scaled min=2/1 scaled_pos_min=4
+      SBW S4 nfev=150/4800 status=2 success=True strict2=True ok_ba=True cost=6471.653848 | wObsRMS=1.2259 unwObsRMS=1.8966 wTrackRMS=1.2219 k=[-0.01738,+0.01807] fr=[0.99583,1.00551] minDepth=0.6599 | 5-stage nfev=[4, 5, 94, 150] status=[2, 2, 2, 2]
+  [SBW_det comp1] alpha: min=0.9360 max=1.4059 mean=1.0783 up=4 down=4 clip_lo=0 clip_hi=0 n_ref=1065.44 W_base_total=8635.46 -> W_scaled_total=9036.53
+      alpha per cam: et_et000:1.133, et_et001:0.989, et_et002:1.000, et_et003:1.406, et_et004:1.232, et_et005:0.993, et_et006:0.936, et_et007:0.960, et_et008:1.055
+      scaled weights: min=0.0187 max=1.4059 mean=1.0398 loss%=-3.9757 changed>1e-4=7619/8691 | base frac min=0.98900 scaled frac min=0.92995 (downweighted cams: ['et_et001', 'et_et005', 'et_et006', 'et_et007']) | track act base/scaled min=2/1 scaled_pos_min=3
+      SBW S4 nfev=1475/4800 status=2 success=True strict2=True ok_ba=True cost=6480.397028 | wObsRMS=1.3768 unwObsRMS=2.6498 wTrackRMS=1.3117 k=[-0.13127,-0.10633] fr=[0.94777,0.96638] minDepth=1.0054 | 5-stage nfev=[4, 21, 474, 1475] status=[2, 2, 2, 2]
+  SBW_det gate: gate_ok=True conv_ok=True cov_ok=True reasons=[] pair_ok=True
+  SBW_det EVAL: absMed=24.953mm absRMS=35.674mm relMed=0.5887% relRMS=0.8610% | score=57.5342% mAA=40.3846% cluster=100.0% A=21/52 | rotMed=0.328deg | sha=81271fd4a5b0bb8f.. | t_s4=36.41s
+
+[4] Multi-seed SBW runs (seeds 101/202/303): fresh selection + pinhole + fresh S1-S3 verified vs stored C1 same seed, then SBW S4 cap4800 + eval
+
+===== SEED 101 =====
+  [seed101] fresh S1-S3 nfev=[3, 5, 189]/[4, 6, 521] status=[2, 2, 2]/[2, 2, 2] | S3/V2 repro passed=True (prep 14.58s)
+  [SBW_seed101 comp0] alpha min/max/mean=0.8270/1.8238/1.1265 up=5 down=5 clip_lo/hi=0/0 W 8356.9->8306.8 | scaled w [0.0169,1.8238] changed>1e-4=8376/8376 frac min base/scaled=0.99496/0.82389
+      S4 nfev=367/4800 status=2 strict2=True ok_ba=True cost=4342.035372 | 5-stage nfev=[3, 5, 189, 367] | wObsRMS=1.0887 unwObsRMS=1.6325 k=[-0.00059,+0.01506] fr=[0.99752,1.00220]
+  [SBW_seed101 comp1] alpha min/max/mean=0.8362/1.3921/1.0218 up=4 down=4 clip_lo/hi=0/0 W 7387.5->7171.3 | scaled w [0.0200,1.3921] changed>1e-4=6615/7410 frac min base/scaled=0.99505/0.83361
+      S4 nfev=1615/4800 status=2 strict2=True ok_ba=True cost=3575.202934 | 5-stage nfev=[4, 6, 521, 1615] | wObsRMS=1.0767 unwObsRMS=1.9191 k=[-0.14007,-0.10663] fr=[0.94953,0.97066]
+  SBW_seed101 gate: gate_ok=True conv_ok=True cov_ok=True reasons=[] pair_ok=True
+  SBW_seed101 EVAL: absMed=20.745mm absRMS=29.915mm relMed=0.4707% relRMS=0.7337% | score=61.3333% mAA=44.2308% cluster=100.0% A=23/52 | rotMed=0.318deg | sha=63730a19cad44b4a.. | t_s4=39.32s flow=54.02s
+
+===== SEED 202 =====
+  [seed202] fresh S1-S3 nfev=[3, 5, 133]/[4, 6, 915] status=[2, 2, 2]/[2, 2, 2] | S3/V2 repro passed=True (prep 19.48s)
+  [SBW_seed202 comp0] alpha min/max/mean=0.8195/1.8731/1.1267 up=5 down=5 clip_lo/hi=0/0 W 8313.2->8197.5 | scaled w [0.0170,1.8731] changed>1e-4=8338/8338 frac min base/scaled=0.99517/0.81551
+      S4 nfev=97/4800 status=2 strict2=True ok_ba=True cost=4566.622588 | 5-stage nfev=[3, 5, 133, 97] | wObsRMS=1.1350 unwObsRMS=1.7972 k=[-0.00687,+0.01134] fr=[0.99641,1.00150]
+  [SBW_seed202 comp1] alpha min/max/mean=0.8292/1.3769/1.0201 up=4 down=4 clip_lo/hi=0/0 W 7437.9->7202.3 | scaled w [0.0214,1.3769] changed>1e-4=6671/7471 frac min base/scaled=0.99019/0.82594
+      S4 nfev=1746/4800 status=2 strict2=True ok_ba=True cost=3993.009175 | 5-stage nfev=[4, 6, 915, 1746] | wObsRMS=1.1505 unwObsRMS=2.1929 k=[-0.14598,-0.10579] fr=[0.95079,0.97529]
+  SBW_seed202 gate: gate_ok=True conv_ok=True cov_ok=True reasons=[] pair_ok=True
+  SBW_seed202 EVAL: absMed=26.025mm absRMS=31.699mm relMed=0.6183% relRMS=0.7660% | score=53.5211% mAA=36.5385% cluster=100.0% A=19/52 | rotMed=0.351deg | sha=e0b894dd808a71f1.. | t_s4=35.55s flow=55.15s
+
+===== SEED 303 =====
+  [seed303] fresh S1-S3 nfev=[3, 5, 186]/[4, 7, 445] status=[2, 2, 2]/[2, 2, 2] | S3/V2 repro passed=True (prep 12.37s)
+  [SBW_seed303 comp0] alpha min/max/mean=0.8265/1.8749/1.1300 up=5 down=5 clip_lo/hi=0/0 W 8369.3->8286.8 | scaled w [0.0170,1.8749] changed>1e-4=8392/8392 frac min base/scaled=0.99470/0.82208
+      S4 nfev=881/4800 status=2 strict2=True ok_ba=True cost=4534.323314 | 5-stage nfev=[3, 5, 186, 881] | wObsRMS=1.1155 unwObsRMS=1.8197 k=[-0.00693,+0.01168] fr=[0.99645,1.00613]
+  [SBW_seed303 comp1] alpha min/max/mean=0.8294/1.4065/1.0259 up=4 down=4 clip_lo/hi=0/0 W 7445.4->7232.4 | scaled w [0.0167,1.4065] changed>1e-4=6671/7474 frac min base/scaled=0.99154/0.82625
+      S4 nfev=1704/4800 status=2 strict2=True ok_ba=True cost=3778.112122 | 5-stage nfev=[4, 7, 445, 1704] | wObsRMS=1.1114 unwObsRMS=2.2066 k=[-0.13871,-0.10790] fr=[0.95369,0.97272]
+  SBW_seed303 gate: gate_ok=True conv_ok=True cov_ok=True reasons=[] pair_ok=True
+  SBW_seed303 EVAL: absMed=22.978mm absRMS=32.956mm relMed=0.5213% relRMS=0.8107% | score=55.5556% mAA=38.4615% cluster=100.0% A=20/52 | rotMed=0.265deg | sha=1474d78513acc286.. | t_s4=47.50s flow=59.98s
+
+  all seed S1-S3/V2 reproduction checks passed=True
+
+[5] C1 stored baseline per-camera + C1 spread recomputation from stored CSV (verify vs EXP-044 table)
+  stored C1 CSV sha checks: det:ok=True; 101:ok=True; 202:ok=True; 303:ok=True
+  C1 spread recompute vs EXP-044 table max diffs: mm=3.021e-07 rel_pct=3.913e-08 rot_deg=6.783e-08 -> verify_ok=True
+
+[6] Low-support target groups (GT-free: per-camera obs <= Q1 per component per run) and per-camera 4-run table
+  dynamic obs<=Q1 targets det: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'] (Q1=591.0), comp1=['et_et003', 'et_et004', 'et_et000'] (Q1=832.0) | identical_across_runs=True | primary=['another_et_another_et008', 'another_et_another_et009', 'another_et_another_et010', 'et_et000', 'et_et003', 'et_et004']
+    seed101 targets: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'], comp1=['et_et003', 'et_et004', 'et_et000']
+    seed202 targets: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'], comp1=['et_et003', 'et_et004', 'et_et000']
+    seed303 targets: comp0=['another_et_another_et010', 'another_et_another_et009', 'another_et_another_et008'], comp1=['et_et003', 'et_et004', 'et_et000']
+  GROUP primary_target_group (6 cams): spread_rel SBW 0.2699% vs C1 0.2680% (ratio 1.007) | spread_mm 2.158 vs 2.143 mm (ratio 1.007) | rot 0.2299 vs 0.2193 deg (ratio 1.048) | GTabs4run 27.38 vs 29.01 mm (ratio 0.944) | min3=0.944 any<=0.90=False
+  GROUP det_target_group (6 cams): spread_rel SBW 0.2699% vs C1 0.2680% (ratio 1.007) | spread_mm 2.158 vs 2.143 mm (ratio 1.007) | rot 0.2299 vs 0.2193 deg (ratio 1.048) | GTabs4run 27.38 vs 29.01 mm (ratio 0.944) | min3=0.944 any<=0.90=False
+  GROUP non_target_group (13 cams): spread_rel SBW 0.1241% vs C1 0.1219% (ratio 1.019) | spread_mm 1.002 vs 0.984 mm (ratio 1.019) | rot 0.2344 vs 0.2254 deg (ratio 1.040) | GTabs4run 28.59 vs 28.67 mm (ratio 0.997) | min3=0.997 any<=0.90=False
+  GROUP all_19_cameras (19 cams): spread_rel SBW 0.1702% vs C1 0.1680% (ratio 1.013) | spread_mm 1.367 vs 1.350 mm (ratio 1.013) | rot 0.2330 vs 0.2235 deg (ratio 1.042) | GTabs4run 28.20 vs 28.78 mm (ratio 0.980) | min3=0.980 any<=0.90=False
+  per-camera target table (T=obs<=Q1 det; SBW/C1 spread mm & GT abs mm, alpha det):
+    T another_et_another_et008 c0 obs=496 alpha=1.558 spread 1.611/1.538mm (ratio 1.047) | GTabs4run 10.36/9.84mm (ratio 1.053) | rel% 0.1891/0.1805 | rot 0.190/0.188
+    T another_et_another_et009 c0 obs=249 alpha=2.000 spread 1.609/1.642mm (ratio 0.980) | GTabs4run 37.52/41.63mm (ratio 0.901) | rel% 0.1889/0.1927 | rot 0.311/0.311
+    T another_et_another_et010 c0 obs=161 alpha=2.000 spread 1.610/1.538mm (ratio 1.047) | GTabs4run 20.09/23.51mm (ratio 0.854) | rel% 0.1891/0.1805 | rot 0.418/0.416
+    T et_et000                 c1 obs=832 alpha=1.133 spread 2.054/2.021mm (ratio 1.016) | GTabs4run 22.55/22.26mm (ratio 1.013) | rel% 0.2662/0.2620 | rot 0.603/0.599
+    T et_et003                 c1 obs=539 alpha=1.406 spread 2.567/2.643mm (ratio 0.971) | GTabs4run 31.01/33.36mm (ratio 0.930) | rel% 0.3328/0.3425 | rot 0.440/0.439
+    T et_et004                 c1 obs=709 alpha=1.232 spread 3.500/3.473mm (ratio 1.008) | GTabs4run 42.75/43.47mm (ratio 0.984) | rel% 0.4536/0.4500 | rot 0.405/0.404
+
+[7] 3-seed summary (SBW vs stored C1 same seeds, mean±std ddof=0) and Horn hit differences
+  3-seed summary (mean±std ddof=0):
+    score_percent               : SBW 56.8033±3.3091 [53.5211..61.3333] | C1 54.8395±2.5435 [51.4286..57.5342] | delta +1.963881
+    mAA_percent                 : SBW 39.7436±3.2686 [36.5385..44.2308] | C1 37.8205±2.3985 [34.6154..40.3846] | delta +1.923077
+    clusterness_percent         : SBW 100.0000±0.0000 [100.0000..100.0000] | C1 100.0000±0.0000 [100.0000..100.0000] | delta +0.000000
+    abs_median                  : SBW 23.2494mm±2.1640mm [20.7454mm..26.0252mm] | C1 23.4169mm±2.7967mm [21.3215mm..27.3697mm] | delta -0.000168
+    abs_rms                     : SBW 31.5236mm±1.2478mm [29.9150mm..32.9563mm] | C1 32.2690mm±1.2651mm [30.5226mm..33.4789mm] | delta -0.000745
+    rel_median                  : SBW 0.5367%±0.0612% [0.4707%..0.6183%] | C1 0.5460%±0.0549% [0.4987%..0.6230%] | delta -0.000092
+    rel_rms                     : SBW 0.7701%±0.0316% [0.7337%..0.8107%] | C1 0.7885%±0.0306% [0.7496%..0.8243%] | delta -0.000184
+    rotation_global_median_deg  : SBW 0.3113±0.0357 [0.2645..0.3511] | C1 0.3164±0.0248 [0.2837..0.3437] | delta -0.005152
+    seed101: SBW score=61.3333% mAA=44.2308% A=23 relRMS=0.7337% absMed=20.745mm stages=[3, 5, 189, 367]/[4, 6, 521, 1615] status=2/2 gate=True | vs C1: dScore=+3.7991pp dA=+2 dmAA=+3.8462pp dRelRMS=-0.0159pp dAbsMed=-0.814mm
+    seed202: SBW score=53.5211% mAA=36.5385% A=19 relRMS=0.7660% absMed=26.025mm stages=[3, 5, 133, 97]/[4, 6, 915, 1746] status=2/2 gate=True | vs C1: dScore=+2.0926pp dA=+1 dmAA=+1.9231pp dRelRMS=-0.0257pp dAbsMed=-1.344mm
+    seed303: SBW score=55.5556% mAA=38.4615% A=20 relRMS=0.8107% absMed=22.978mm stages=[3, 5, 186, 881]/[4, 7, 445, 1704] status=2/2 gate=True | vs C1: dScore=+0.0000pp dA=+0 dmAA=+0.0000pp dRelRMS=-0.0136pp dAbsMed=+1.656mm
+    hits det: C1 A=21 SBW A=21 deltaA=+0 dScore=+0.0000pp changed_thresholds={'ET': {'0.005': {'c1_hits': 3, 'sbw_hits': 4, 'delta': 1}}, 'another_ET': {'0.002': {'c1_hits': 3, 'sbw_hits': 1, 'delta': -2}, '0.02': {'c1_hits': 6, 'sbw_hits': 5, 'delta': -1}, '0.04': {'c1_hits': 7, 'sbw_hits': 8, 'delta': 1}}}
+    hits 101: C1 A=21 SBW A=23 deltaA=+2 dScore=+3.7991pp changed_thresholds={'ET': {'0.04': {'c1_hits': 8, 'sbw_hits': 9, 'delta': 1}}, 'another_ET': {'0.002': {'c1_hits': 3, 'sbw_hits': 2, 'delta': -1}, '0.005': {'c1_hits': 4, 'sbw_hits': 3, 'delta': -1}, '0.04': {'c1_hits': 7, 'sbw_hits': 8, 'delta': 1}}}
+    hits 202: C1 A=18 SBW A=19 deltaA=+1 dScore=+2.0926pp changed_thresholds={'another_ET': {'0.002': {'c1_hits': 1, 'sbw_hits': 3, 'delta': 2}, '0.04': {'c1_hits': 8, 'sbw_hits': 9, 'delta': 1}}}
+    hits 303: C1 A=20 SBW A=20 deltaA=+0 dScore=+0.0000pp changed_thresholds={'another_ET': {'0.01': {'c1_hits': 5, 'sbw_hits': 4, 'delta': -1}, '0.04': {'c1_hits': 7, 'sbw_hits': 8, 'delta': 1}}}
+
+[8] Pre-registered criteria / verdict
+  sanity/repro: static=True flow=True sel=True jac=True C1repro=True C1gate=True detS3=True seedS3=True c1spread=True -> sanity_repro_ok=True
+  SBW gates: SBW_det:gate=True,conv=True,cov=True,pair=True; SBW_seed101:gate=True,conv=True,cov=True,pair=True; SBW_seed202:gate=True,conv=True,cov=True,pair=True; SBW_seed303:gate=True,conv=True,cov=True,pair=True -> run_gate_all_ok=True
+  det SBW: score 57.5342% (C1 57.5342%) mAA 40.3846% (C1 40.3846%) relRMS 0.8610% (C1 0.8717%) | metric_ge=True relRMS_le=True
+  3-seed mean SBW: score 56.8033% (C1 54.8395%, > True) | mAA 39.7436% (C1 37.8205%, > True) | relRMS 0.7701% (C1 0.7885%, <= True) | absRMS 31.5236mm (C1 32.2690mm, <= True)
+  per-seed deltas: seed101:dScore=+3.7991pp,dA=+2,dmAA=+3.8462pp,collapse=False; seed202:dScore=+2.0926pp,dA=+1,dmAA=+1.9231pp,collapse=False; seed303:dScore=+0.0000pp,dA=+0,dmAA=+0.0000pp,collapse=False -> no_seed_collapse=True
+  low-support primary target group: min3_ratio=0.9437 any<=0.90=False (spread_rel=1.007, spread_mm=1.007, gt_abs=0.944, rot=1.048)
+  negative flags: sanity_fail=False gate_fail=False collapse=False det_metric_worse=False det_rel_worse=False det_abs_worse=False joint_mean_deterioration=False
+  VERDICT: strong_positive=False partial_positive=True negative=False -> overall_verdict=partial_positive classification=partial_positive
+
+[9] Summary CSV written: EXP-048_runs_summary.csv (5 rows)
+
+[10] Resources / cleanup / integrity
+  total wall=278.11s; timings: static_sanity_s=0.181s, setup_and_reproduction_s=1.915s, selection_repro_s=0.087s, det_prepare_s3_s=14.327s, det_flow_c1_s=91.779s, det_flow_sbw_s=36.594s, det_flow_wall_s=106.107s, seed101_prepare_s3_s=14.580s, run_sbw_seed101_s=54.021s, seed202_prepare_s3_s=19.480s, run_sbw_seed202_s=55.151s, seed303_prepare_s3_s=12.369s, run_sbw_seed303_s=59.983s, cleanup_s=0.000s
+  resources: {"wall_s": 278.1099699000006, "n_samples": 2541, "proc_cpu_percent_mean": 100.11806375442737, "proc_cpu_percent_max": 133.0, "sys_cpu_percent_mean": 9.682487209759936, "sys_cpu_percent_max": 28.1, "rss_max_mb": 181.93359375, "rss_mean_mb": 162.6197947412436, "peak_wset_max_mb": 183.7734375, "cpu_user_s": 240.640625, "cpu_system_s": 38.0}
+  cleanup: removed 2 files, 5559 bytes, tmp_root_removed=True
+  integrity: files before=337 after=337 all_unchanged=True added=[] removed=[] changed=[]
+  prereg unchanged=True script unchanged=True ok=True
+
+[11] Done. Results JSON: work/experiments/EXP-048_results.json

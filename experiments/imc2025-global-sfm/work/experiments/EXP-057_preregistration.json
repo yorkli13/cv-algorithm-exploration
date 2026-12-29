@@ -1,0 +1,168 @@
+{
+ "experiment_id": "EXP-057",
+ "title": "Consensus-Direct-SBW: 5-seed GT-free consensus initialization -> direct weighted S4 SBW joint BA (skipping S1-S3) on ETs",
+ "status": "frozen_before_any_EXP057_BA_or_metric_computation",
+ "date": "2026-12-25",
+ "hypothesis": "EXP-056 showed the 5-seed GT-free consensus init has a continuous-center advantage (relRMS 0.7685%, absMed 23.246 mm, low-support-6 mean 26.795 mm) but worse rotation (rotMed 0.3782 deg) and fewer Horn hits than deterministic SBW-2000 (57.5342/40.3846/100, relRMS 0.8610%, rotMed 0.3282 deg). Running the shared unweighted S1-S3 stages before the weighted S4 destroyed the center advantage (full-stage ConsensusInit final relRMS 0.8896%, rotMed 0.3376 deg, metric 55.5556/38.4615/100, A=20). This experiment tests whether the single change of skipping S1-S3 and entering the SAME weighted SBW S4 joint optimization directly from the unchanged EXP-056 consensus init state, with V2 base weights and SBW alpha computed once at that init state (GT-free) and frozen, preserves the consensus center advantage, improves or at least does not worsen rotMed, and improves or at least matches deterministic SBW-2000 metric; otherwise it separates the effect of skipping S1-S3 from the initialization effect.",
+ "constraints": {
+  "compute": "pure CPU, OMP_NUM_THREADS=4, MKL_NUM_THREADS=4, OPENBLAS_NUM_THREADS=4, NUMEXPR_NUM_THREADS=4, cv2.setNumThreads(4), launched via tools/run_env.ps1",
+  "no_gpu": true,
+  "no_kaggle": true,
+  "no_external_weights": true,
+  "single_task": true,
+  "target_total_wall_s": [240, 420],
+  "tmp": "only work/experiments/EXP-057_tmp, cleaned by script",
+  "gt_usage": "GT labels/thresholds only for official third_party/metric.py scoring, eval-only continuous center/rotation/per-camera/low-support/worst/Horn diagnostics and verdict computation; GT never used for alignment, consensus members/aggregation, initialization, fallback, weights/alpha/guard, BA, stopping, threshold/weight tuning or primary variant selection.",
+  "core_code_unchanged": true,
+  "protected_files_unchanged": ["learning/notes", "learning/PROGRESS.md", "learning/experiments/INITIAL_REVIEW.md", "learning/experiments/EXPERIMENT_SESSION.md", "work/featureout", "data", "third_party", "run_local.py", "learning/experiments/EXPERIMENT_LOG.md (during script; appended by session afterwards)"],
+  "no_additional_grid": "no threshold/weight/alpha/stage grid; no LOO BA reruns (EXP-056 LOO referenced read-only); no re-selection of consensus members or init; no observation/track deletion",
+  "allowed_writes": "work/experiments/EXP-057_* only, and a single appended row in learning/experiments/EXPERIMENT_LOG.md after the script finishes"
+ },
+ "fixed_references": {
+  "SBW_det_archive": {
+   "source": "work/experiments/EXP-048_results.json runs.SBW_det; CSV EXP-048_submission_SBW_det.csv",
+   "submission_sha256": "81271fd4a5b0bb8fa3ce8eb3bda5b97fa109f95d92f44d0bd01bb07fb6efbd33",
+   "score_percent": 57.53424657534247,
+   "mAA_percent": 40.38461538461539,
+   "clusterness_percent": 100.0,
+   "A_over_52": [21, 52],
+   "abs_median_m": 0.024952741203119688,
+   "abs_rms_m": 0.03567433107999918,
+   "rel_median": 0.00588681224166533,
+   "rel_rms": 0.00861048296622649,
+   "rot_median_deg": 0.3281729150568714,
+   "tracks_comp0": 2000, "obs_comp0": 10097, "tracks_comp1": 2000, "obs_comp1": 8691,
+   "stages_nfev_comp0": [4, 5, 94, 150],
+   "stages_nfev_comp1": [4, 21, 474, 1475],
+   "final_cost_comp0": 6471.653848430531,
+   "final_cost_comp1": 6480.397027779012,
+   "worst_abs_camera": "et_et004.png", "worst_abs_mm": 69.7754817539989,
+   "worst_rot_camera": "et_et008.png", "worst_rot_deg": 0.6672716272868754
+  },
+  "SBW_5seed_archive": {
+   "seeds": [101, 202, 303, 404, 505],
+   "sources": "EXP-048_results.json runs.SBW_seed101/202/303; EXP-049_results.json runs.SBW_seed404/505",
+   "score_percent_mean_std": [55.048186704769684, 3.8903811614806476],
+   "mAA_percent_mean_std": [38.07692307692307, 3.7289845057048674],
+   "rel_rms_mean_std": [0.00793762266975703, 0.00044126196955412934],
+   "rot_median_deg_mean_std": [0.35537990128482544, 0.06080863110977295],
+   "A_hits_mean_std": [19.8, 1.9390719429665315]
+  },
+  "C1_det_archive": {
+   "source": "work/experiments/EXP-041_results.json runs.C1_v2_budget4800; CSV EXP-041_submission_C1_v2_budget4800.csv",
+   "submission_sha256": "4087ba46ed20111c0c688c29125e2850ab4eba1cb9704d9c186bab8f7b63a49a",
+   "score_percent": 57.53424657534247, "mAA_percent": 40.38461538461539,
+   "rel_rms": 0.008717218715371483, "rot_median_deg": 0.29964364023598555,
+   "stages_nfev_comp0": [4, 5, 94, 82], "stages_nfev_comp1": [4, 21, 474, 2437]
+  },
+  "EXP056_consensus_init_preBA": {
+   "source": "EXP-056_results.json consensus_init.pre_BA_eval; CSV EXP-056_submission_ConsensusInit_preBA.csv",
+   "submission_sha256": "d144bb8f9e30f6b35dbcb473c43bf65b08578c7e20ef9f03ee20a402279e0dbc",
+   "score_percent": 51.42857142857142, "mAA_percent": 34.61538461538461, "clusterness_percent": 100.0,
+   "A_over_52": [18, 52], "abs_median_m": 0.023246453603072387, "abs_rms_m": 0.031565093950721,
+   "rel_median": 0.005922755570685902, "rel_rms": 0.007684776724616296,
+   "rot_median_deg": 0.3782056782175438, "low_support_6_mean_abs_mm": 26.79493500646335,
+   "all19_mean_abs_mm": 27.69154218510358
+  },
+  "EXP056_consensus_init_full_BA": {
+   "source": "EXP-056_results.json runs.ConsensusInit_SBW_det; CSV EXP-056_submission_ConsensusInit_SBW_det.csv",
+   "submission_sha256": "03a5af6b4897b007f1f06a05512a08009abcaf4a02571e4d3246dfb36b59841a",
+   "score_percent": 55.55555555555556, "mAA_percent": 38.46153846153847, "clusterness_percent": 100.0,
+   "A_over_52": [20, 52], "abs_median_m": 0.025095697016178, "abs_rms_m": 0.036693437149497875,
+   "rel_median": 0.00569358763276123, "rel_rms": 0.008895843143852035,
+   "rot_median_deg": 0.33761746201710696,
+   "stages_nfev_comp0": [4, 8, 233, 297], "stages_nfev_comp1": [3, 36, 70, 460],
+   "final_cost_comp0": 6478.80301683834, "final_cost_comp1": 6486.028016024975
+  },
+  "EXP056_LOO_reference": {
+   "drop404": {"score_percent": 55.55555555555556, "mAA_percent": 38.46153846153847, "rel_rms": 0.008889031850764473, "rot_median_deg": 0.33552765580435234},
+   "drop505": {"score_percent": 55.55555555555556, "mAA_percent": 38.46153846153847, "rel_rms": 0.008911590825402651, "rot_median_deg": 0.33571102197086655}
+  },
+  "COLMAP_simple_radial_ref": {
+   "historical_fixed_db": {"score_percent": 61.94, "mAA_percent": 44.87},
+   "EXP-051_fresh_3attempts_mean": {"score_percent": 60.6238, "score_std": 3.5838, "mAA_percent": 43.5897, "mAA_std": 3.6262, "rel_rms_pct": 0.8416, "rot_median_deg": 0.1508}
+  },
+  "EXP049_fixed_low_support_6cam": ["another_et_another_et008.png", "another_et_another_et009.png", "another_et_another_et010.png", "et_et000.png", "et_et003.png", "et_et004.png"]
+ },
+ "consensus_init_reproduction_rules": {
+  "must_match_EXP056": true,
+  "members": ["SBW_seed101", "SBW_seed202", "SBW_seed303", "SBW_seed404", "SBW_seed505"],
+  "reference": "SBW_det archived poses_final (EXP-048); reference not a consensus member",
+  "alignment": "per component and per member: proper-rotation Umeyama Sim(3) (with scale, det(Q)=+1) on camera centers from seed to reference SBW_det; aligned centers c'=s Q c + t; aligned rotations R'=project_so3(R Q^T); record s,Q,t,det(Q),residual RMS/max/relative",
+  "aggregation": "per camera: coordinate-wise median of 5 aligned centers; SO(3) chordal mean project_so3(sum_k R'_k) for rotation; median of 5 seed per-camera k and median of 5 seed per-camera f (s=f/f0); cx/cy fixed to per-image base.Kinfo prior centers",
+  "intrinsics_source": "k from archived EXP-048/049 runs.<tag>.ba.comp<cid>.k_per_node; f_final=f_ratio_per_node*base.Kinfo[node].f",
+  "gauge_normalization": "exact EXP-056 normalize_gauge_056: shift=C_cons[root]; C_shift=C_cons-shift; s_g=gval/C_shift[g,a]; C_init=s_g*C_shift; R_init=project_so3(R_cons); pc.gauge_fixed=(g,a,gval) unchanged; root center=0, gauge coord=gval, root rotation fixed at consensus R_init[root]",
+  "initial_points": "exact EXP-056 rule: start from fresh deterministic SBW-2000 reproduction final points X_det (same 2000 tracks/obs order); compute geometry under consensus cameras/intrinsics; if and only if any non-finite or z<=1e-6, OR unweighted obs median reprojection error >3.0 px, OR >5% obs with error >8.0 px, discard X_det and apply exact EXP-056 DLT fallback (multi-view all-obs DLT with 10 fixed-point radial undistortion; 2-view pair candidates if needed; positive depth all views, min all-view median error); no metric/GT used",
+  "r0_sq": "recomputed from the final consensus init state via unchanged EXP-038/037 compute_r0_exp037_code (exact EXP-056 path)",
+  "no_rebuild_changes": "do not re-select members, do not re-align with a different reference, do not re-run seeds; reproduce EXP-056 consensus init state and pre-BA evaluation/CSV; tolerate only floating-point differences <1e-8 in init state and compare pre-BA metrics/CSV sha against EXP-056 archive"
+ },
+ "stable_gauge_check": {
+  "reason": "EXP-056 inherited trace->arccos gauge_ok produced a 1.7e-6 deg false positive on near-identity root rotation (actual matrix diff 1.11e-15). EXP-057 uses a numerically stable geodesic for the gate and records the legacy flag for transparency.",
+  "geodesic_stable": "delta = R1^T R2; sin_theta = 0.5*sqrt((delta[2,1]-delta[1,2])^2 + (delta[0,2]-delta[2,0])^2 + (delta[1,0]-delta[0,1])^2); cos_theta = (trace(delta)-1)/2; theta_deg = degrees(atan2(sin_theta, cos_theta)) (equivalent near identity to 2*asin(||delta-I||_F/(2*sqrt(2))))",
+  "legacy_geodesic": "E33/M56 trace->arccos formula recorded as legacy_root_rotation_change_deg and legacy gauge flag",
+  "thresholds_unchanged": {"root_center_max_abs": 1e-9, "gauge_coord_abs_err": 1e-7, "root_rotation_stable_geodesic_deg": 1e-9},
+  "decision_rule": "stable gauge geometric check decides gate; legacy flag reported alongside, never used to relax or fail the stable geometric check"
+ },
+ "parameter_mapping_check": {
+  "parameterization": "unchanged PRIMARY_CFG staged_fk_scaled_centered: per-image f+k, sqc: s=f/f0, q=s*k, s_col=s+q*r0_sq, q_col=q; model unpack returns f=f0*(s_col-q_col*r0_sq), k=q_col/(s_col-q_col*r0_sq)",
+  "required_checks": "build unweighted and weighted (init S4 weights) Staged/WeightedRadialModel from the consensus init state; verify initial_x mapping round-trip reproduces C,R,X,k,f within 1e-10; verify x0 finite and within existing bounds (s_col in [0.55,1.45], q_col in [-0.4,0.4]); report margins/ranges; verify final |k|<=1 and f/f0 in [0.5,1.5]; analytic sparse Jacobian directional FD at both unweighted and weighted init states (eps=1e-6, seed=SEED+303, n_random=4) must have max relative error <=5e-8; do not modify bounds"
+ },
+ "direct_s4_main_variant": {
+  "name": "Consensus_Direct_SBW",
+  "selection_input": "deterministic baseline_top2000 tracks/observations, identical to SBW_det: 2000 tracks per component, 10097 obs comp0, 8691 obs comp1; no tracks/obs added, removed or reordered",
+  "only_algorithmic_change": "skip S1/S2/S3 entirely; initialize all parameters at the frozen consensus init state (C,R,X,k,f,r0_sq) and run ONE weighted joint S4 stage optimizing free camera centers + 3D points + non-root rotations + per-image f/k simultaneously",
+  "weights_computed_once_before_optimization": {
+   "residuals": "err_init: unweighted per-observation reprojection error norm (px) computed at the consensus init state with unchanged forward model and S10 obs/track ordering; also record z_init",
+   "v2_base_weights": "exact EXP-040/048 M40.compute_cov_weights(pc, err_init, nodes): w=1 for r<=8.0 px, w=1/(1+((r-8.0)/4.0)^2) for r>8.0 px, floor w>=0.02; per-image guard raises weights toward 1 if per-image mean weight <0.80; per-track guard raises lowest-residual weights to >=0.5 until >=2 active obs per track (if needed); all tracks/obs retained; no threshold/guard change",
+   "sbw_alpha": "exact EXP-048 fixed formula: W_i=sum_j w_ij; n_ref=median_i W_i; alpha_i=clip(sqrt(n_ref/W_i),0.5,2.0); w'_ij=alpha_i*w_ij; no post-scaling guard; weights frozen throughout direct S4",
+   "diag_required": "record initial obs/track residual distribution, >4/>8/>16 px counts, V2 guard binding images, track floor applied tracks, base weights stats/range/min per-image frac/base track active, alpha raw/clipped/per-camera, W_base/W_scaled totals, scaled weight range/min scaled frac, scaled per-track positive/active counts, and any guard/floor activation exactly as executed"
+  },
+  "optimizer_frozen": {
+   "model": "M40.build_model_040(PRIMARY_CFG, ...) => WeightedRadialModel subclass of EXP-037 StagedRadialBAModel, sqc per-image f+k, row scaling sqrt(w') on data residuals, no regularization (reg_w_k=reg_w_s=0)",
+   "loss": "soft_l1", "f_scale_px": 4.0,
+   "method": "scipy.optimize.least_squares trf, x_scale='jac', xtol=1e-7, ftol=1e-7, gtol=1e-7, analytic sparse CSR Jacobian",
+   "bounds": "unchanged model.bounds(): camera centers/points/rotations free (unbounded), sqc s_col in [0.55,1.45], q_col in [-0.4,0.4]; final |k|<=1, f/f0 in [0.5,1.5] checked",
+   "gauge": "unchanged pc.gauge_fixed=(g,a,gval): root center fixed 0, gauge camera coordinate fixed gval, root rotation fixed (non-root rotations left-perturbed)",
+   "max_nfev_cap": 4800,
+   "stage_name": "S4_joint_all_sbw_weighted",
+   "stopping": "only scipy ftol/xtol/gtol criteria; no metric-based early stopping; cap=4800 is max_nfev, record actual nfev/status/success/message and cap-hit",
+   "trace": "record solver accepted-step/cost trace and cost trajectory using M41.solve_subset_041(trace=...) (logging only; same optimization path)",
+   "unchanged": "3D points initialized from consensus init X (det X or DLT fallback), not from any S3 result; no use of EXP-056 full-stage BA parameters/state"
+  },
+  "guards_if_triggered": "if V2 guard/track-floor rules trigger at the init state, execute exactly the same guard semantics as SBW_det (no threshold change), record counts, and include in gate evaluation",
+  "no_metric_tuning": "no weights/alpha/thresholds/stages/bounds chosen by metric; no LOO BA; no extra grid"
+ },
+ "optional_diagnostic_after_s4": {
+  "purpose": "descriptive only, never used for selection/tuning/weights",
+  "checks": "final residual distribution vs init; frozen-weight residual diag; hypothetically recomputed V2+SBW weights from final residual (using the same formula, not solved) compared with frozen weights: count changed>1e-4, max|dw|, alpha changes; compare with EXP-056 S1-S4 final residual/weight stats"
+ },
+ "criteria_frozen": {
+  "sanity_alignment_init_ok": "static sanity (orientation/SIMPLE_RADIAL formula/synthetic radial BA/pinhole equivalence) AND RA/TA/pools reproduction AND fresh selection det+5 seeds matches EXP-048/049 archives (tracks/obs/sha16) AND archived CSV verification (C1 det + SBW det + 5 seeds + EXP-056 preBA/ConsensusInit/LOO submissions: sha/format/official metric/hits/center-rotation recompute) AND 6 solution recovery (SBW_det+5 seeds) valid AND consensus construction legal (all aligned det(Q)>0, rotation orthogonality/det errors <1e-9) AND consensus init matches EXP-056 stored init state/metrics/preBA CSV sha (diffs <1e-8 / metric diffs <1e-9 / low-support/all19 diffs <1e-9) AND fresh SBW_det reproduction passes (score/mAA/A, centers/rotation, CSV sha, nfev/cost identical to EXP-048 archive) AND initial stable gauge check passes (root center<1e-9, gauge coord err<1e-7, stable root rotation geodesic<1e-9 deg) AND initial x0 finite/within bounds and all initial depths positive AND fallback rule executed and recorded per component AND parameter mapping round-trip passes AND FD unweighted+weighted at init passes (max_rel_err<=5e-8)",
+  "run_gate_main": "both components: single direct weighted S4 stage success=True and status==2 and nfev<4800 and no stage cap hit; all 2000 tracks and all observations retained (10097/8691) with zero-obs cameras=0; min obs/camera>=50; image-pair coverage non-decreasing vs baseline and equals 45/45 (comp0) and 36/36 (comp1); V2 base weights finite in [0.02,1], base guard binding images=0, min base per-image mean weight>=0.80, base per-track active w>=0.5 >=2; alpha in [0.5,2], scaled weights finite positive in [0.01,2], min scaled per-image mean weight>=0.40, scaled positive per track>=2; record scaled w>=0.5 active side effect; all final depths positive; stable gauge check passes (root center<1e-9, gauge coord err<1e-7, stable root rotation geodesic<1e-9 deg); constraints k/f bounds pass; finite pass; direct S4 Jacobian FD passed with max_rel_err<=5e-8; clusterness==100%; pair_cov_check passed=True; M48.gate_sbw_048 run_gate_ok=True using stable gauge override; submission CSV valid",
+  "strong_positive": "sanity_alignment_init_ok AND run_gate_main AND [ (a) score > 57.53424657534247+1e-9 AND mAA > 40.38461538461539+1e-9 AND relRMS <= 0.00861048296622649+1e-12 AND rotMed <= 0.3281729150568714+1e-12) OR (b) score >= 57.53424657534247-1e-9 AND mAA >= 40.38461538461539-1e-9 AND relRMS < 0.00861048296622649-1e-12 AND rotMed < 0.3281729150568714-1e-12]",
+  "negative": "(not sanity_alignment_init_ok) OR (not run_gate_main) OR (metric_drop_ge_1hit AND not continuous_gain_any) OR (rel_material_worse AND not metric_strict_better) OR (rot_material_worse AND not metric_not_worse); where metric_strict_better = score > base_score+1e-9 AND mAA > base_mAA+1e-9; metric_not_worse = score >= base_score-1e-9 AND mAA >= base_mAA-1e-9; metric_drop_ge_1hit = (score <= base_score - 100/52 + 1e-9) OR (mAA <= base_mAA - 100/52 + 1e-9); continuous_gain_any = (relRMS < base_rel_rms-1e-12) OR (rotMed < base_rot_med-1e-12); rel_material_worse = relRMS > base_rel_rms+0.0002; rot_material_worse = rotMed > base_rot_med+0.05",
+  "partial_positive": "sanity_alignment_init_ok AND run_gate_main AND not strong_positive AND not negative AND metric_not_worse AND (relRMS <= base_rel_rms+1e-12 OR rotMed <= base_rot_med+1e-12); component flags and all continuous metrics/worst/low-support reported",
+  "overall_verdict": "strong_positive -> positive; else negative -> negative; else partial_positive -> partial_positive; else negative",
+  "fallback_decision": "if strong_positive is not met, keep EXP-048/049 SBW-2000 as recommended main candidate; never tune thresholds/steps/weights/alpha/members; never select init by metric; if Direct-SBW is negative, record no benefit and retain SBW-2000",
+  "hit_interpretation": "per EXP-047 conventions: 1 beyond hit = 1/52 = 1.9231 pp; +/-1 hit must be decomposed into scene/threshold/Horn triplet/crossing cameras using official register_by_Horn and continuous geometry; do not overinterpret single-hit changes"
+ },
+ "reporting_required": [
+  "hypothesis and predictions; baseline / EXP-056 init reproduction diffs; stable gauge + legacy flag; parameter mapping + bounds + FD",
+  "initial weights (err_init distribution, V2 base loss/guards/floor, alpha table, weights/scaled active, per-camera) and direct S4 weights changes/disclosure",
+  "direct S4 convergence (nfev/status/success/cap), cost trajectory, weighted/unweighted reprojection, depth, gauge, k/f ranges/bounds, FD",
+  "center abs/rel median/RMS, rotation median/RMS, per-camera table, low-support-6, worst camera, all-19 vs preBA, EXP-056 full BA, SBW_det, SBW 5-seed mean, COLMAP reference",
+  "Horn diagnostics vs SBW_det and vs EXP-056 full BA (scene/threshold/triplet/crossing cameras) and preBA vs SBW_det",
+  "criteria booleans and verdict; limitations; timings/resources/cleanup/integrity"
+ ],
+ "outputs": [
+  "work/experiments/EXP-057_consensus_direct_sbw.py",
+  "work/experiments/EXP-057_preregistration.json",
+  "work/experiments/EXP-057_results.json",
+  "work/experiments/EXP-057_analysis.log",
+  "work/experiments/EXP-057_runs_summary.csv",
+  "work/experiments/EXP-057_submission_ConsensusInit_preBA.csv",
+  "work/experiments/EXP-057_submission_Consensus_Direct_SBW.csv",
+  "work/experiments/EXP-057_submission_SBW_det_repro.csv",
+  "work/experiments/EXP-057_report.md"
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "experiment_id": "EXP-035",
+ "title": "Lightweight local Global-SfM closure on ETs: multi-view tracks, DLT triangulation and robust Bundle Adjustment on EXP-033 RA + EXP-034 TA initialization",
+ "date_utc": "2026-12-22T10:33:12Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) are used ONLY for evaluation, category statistics, coordinate-convention validation and eval-only diagnostics. GT never participates in track building, triangulation gates, track selection, BA variables/residuals/loss/gauge, scene labels or submission generation.",
+ "hypotheses": {
+  "H1_ba_center": "Starting from EXP-033 RA rotations (median global rot error ~1.48 deg) and EXP-034 nonlinear TA centers (relative median center error ~3.75% overall; another_ET 4.95%, ET 3.47%), multi-view triangulation + robust BA (centers+3D points with fixed rotations, then optionally joint rotations) converges in reprojection error. BA may refine center shape beyond angle-only TA, but fixed ~1.5 deg rotation error can also bias center updates; hence center improvement is not assumed and will be judged against pre-registered criteria.",
+  "H2_metric": "If BA center accuracy improves materially, metric score/mAA may exceed the EXP-034 baseline (score 3.77%, mAA 1.92%, clusterness 100%); given baseline error 3.5-5% of scene RMS vs thresholds 0.2-1% (0.002-0.04 m), only marginal metric change is likely unless center errors drop by an order of magnitude.",
+  "H3_tracks": "The reliable component edges are dense (57,195 raw match rows over 56 active edges); conflict-aware keypoint tracks yield thousands of multi-view tracks per component; linear DLT with RA/TA initialization gives positive-depth tracks with median RMS reprojection error a few px, sufficient for local sparse BA on a deterministic 2000-track cap per component."
+ },
+ "coordinate_convention": {
+  "pose": "X_cam_i = R_i X_world + t_i = R_i (X_world - c_i); c_i = -R_i^T t_i; t_i = -R_i c_i",
+  "projection": "per-image SIMPLE_PINHOLE K (primary recon_pinhole from featureout ETs colmap_rec_aliked/0 with legality gate/fallback, identical EXP-033): x_norm=(u-cx)/f, y_norm=(v-cy)/f; u_px=f*X_cam.x/X_cam.z+cx; v_px=f*X_cam.y/X_cam.z+cy; P_norm=[R|-R c]",
+  "relative_pose": "canonical (a,b), a<b: R_ab=R_b R_a^T, t_ab=-R_b(c_b-c_a), d_ab=-R_b^T t_ab || unit(c_b-c_a)",
+  "sanity": "synthetic h5 orientation unit test; synthetic multi-camera projection + DLT + gauge-similarity invariance test; synthetic fixedR/jointR BA test; analytic sparse Jacobian directional finite-difference check on real initial states; exact EXP-033 RA / EXP-034 TA/metric reproduction checks"
+ },
+ "reuse": {
+  "exp033": "read-only import of EXP-033 script; re-run ETs recon_pinhole K Stage A (raw>=15, 5-point E RANSAC threshold 4/sqrt(f1 f2), prob .999, maxIters 1000, seed 20261222; reliable edge nE>=30 & ratio>=0.5 & cheirality>=0.8) and Stage B RA (soft_l1 f_scale=0.05 rad, max_nfev=200); verify median global rot error diff <0.05 deg and root-gauge rotation max abs diff <1e-6 vs EXP-033_results.json",
+  "exp034": "read-only import of EXP-034 script; re-run Stage C edge filter (post-RA residual <5 deg), connected components, 2-core pruning, linear spectral TA + oriented nonlinear soft_l1 TA; verify nonlinear centers max abs diff <1e-6 vs EXP-034_results.json and baseline metric/center eval reproduction (score 3.773584905660378, mAA 1.9230769230769231, clusterness 100)"
+ },
+ "tracks_triangulation": {
+  "edge_set": "active edges of the two EXP-034 2-core components (cluster0 another_ET 10 nodes/31 edges; cluster1 ET 9 nodes/25 edges); cross-scene/outlier edges excluded",
+  "track_rule": "keypoint-level greedy conflict-aware union-find on canonical raw matches; edges sorted by (-nvalid, a, b); rows in stored order; merge two observation tracks only if their image sets are disjoint; if same root already linked ignore; if image sets overlap record conflict and discard that match edge; require >=2 observations (at most one keypoint per image); canonical track order by sorted tuple of (image, kp_idx)",
+  "dlt": "per track solve homogeneous A (2L x 4) rows [x*P3-P1; y*P3-P2] in normalized pixel coords, P_i=[R_i|-R_i c_i^init], smallest right singular vector via SVD",
+  "valid_point_gates": {
+   "positive_depth_all_views": true,
+   "depth_min": 1e-09,
+   "track_rms_reproj_px_lt": 20.0,
+   "track_parallax_max_pairwise_angle_deg_ge": 2.0,
+   "min_track_length": 2
+  },
+  "ba_sampling": {
+   "max_tracks_per_component": 2000,
+   "selection": "valid tracks sorted by (0 if length>=3 else 1, -length, -parallax_deg, rms_reproj_px, track_id), take first 2000; record whether cap binds",
+   "random_seed": 20261222,
+   "note": "deterministic sorting; no random subsetting needed"
+  }
+ },
+ "ba": {
+  "method_primary": "BA_fixedR: optimize free camera centers + all 3D points; RA rotations fixed",
+  "method_secondary": "BA_jointR: initialized from BA_fixedR; optimize non-root camera rotations (left perturbation exp(delta) R_i^0) + free camera centers + 3D points; root rotation fixed",
+  "gauge": "per component: root camera center fixed to 0; gauge camera g = non-root node with max initial distance from root, gauge axis a = argmax_k |c_g[k]-c_root[k]|, coordinate c_g[a] fixed to its initial value (exact scale+translation gauge); jointR additionally fixes root rotation R_root (rotation gauge)",
+  "residuals": "per selected track observation (i,k): 2D pixel residual [f_i*(X_cam.x/max(X_cam.z,1e-4))+cx_i - u_k, f_i*(X_cam.y/max(...))+cy_i - v_k], X_cam=R_i(X_p-c_i); x_scale='jac'",
+  "optimizer": {
+   "library": "scipy.optimize.least_squares",
+   "method": "trf",
+   "loss": "soft_l1",
+   "f_scale_px": 4.0,
+   "max_nfev": 50,
+   "xtol": 1e-07,
+   "ftol": 1e-07,
+   "gtol": 1e-07,
+   "x_scale": "jac",
+   "jacobian": "analytic sparse CSR (verified against finite differences)"
+  },
+  "note": "fixed loss/scale/weights/caps/iterations, no parameter grid search"
+ },
+ "evaluation": {
+  "center_error": "per GT scene Umeyama similarity alignment of estimated camera centers to GT centers c_gt=-R_gt^T t_gt; absolute error stats and relative-to-GT-scene-RMS stats (rel median, rel RMS); overall over 19 estimated non-outlier images; recompute baseline EXP-034 nonlinear TA and verify identical",
+  "metric": "ETs-only third_party/metric.py::score(inl_cf=0, strict_cf=-1, combo_mode=harmonic default, skip_top_thresholds=2, to_dec=3) on temporary filtered ETs GT/threshold files in EXP-035_tmp (cleaned) + explicit breakdown crosscheck; submission scene labels GT-free: cluster0 (10 nodes), cluster1 (9 nodes), 3 images without centers -> outliers NaN; pose t_i=-R_i c_i (R_i=RA, or jointR rotations for BA_jointR)",
+  "comparators": "EXP-034 nonlinear baseline (recomputed, expected score 3.77%/mAA 1.92%/clusterness 100%), EXP-034 linear 0/0/100, COLMAP pinhole EXP-001 reference 42.42%/26.92%/100%, simple-radial EXP-023 reference 61.94%/44.87% (references not rerun)",
+  "eval_only_diagnostics": "world direction errors of component edges implied by centers vs GT (per-scene RA Kabsch alignment), jointR rotation error vs RA/GT (per-scene Kabsch), reprojection error distributions before/after BA"
+ },
+ "criteria": {
+  "sanity_reproduction": "orientation unit test + synthetic projection/DLT/gauge sanity + synthetic BA sanity + real-state analytic Jacobian directional checks (<1e-4 rel err) pass; EXP-033 RA reproduction (median diff <0.05 deg, rotation matrix diff <1e-6); EXP-034 baseline reproduction (nonlinear centers max diff <1e-6, metric score/mAA/clusterness match stored, center eval rel median match stored)",
+  "ba_converged": "for the given BA method, both component runs success=True, scipy cost_final <= cost_initial, selected-track reproj RMS after < before, finite values, all post-BA selected-observation depths > 0",
+  "center_improved": "vs recomputed EXP-034 nonlinear baseline: (overall abs median reduction >=20% AND overall abs RMS reduction >=20%) OR (at least one GT scene has relative-median reduction >=20% or abs-median reduction >=20%, AND the other scene's relative-median ratio <=1.25)",
+  "metric_improved": "clusterness == 100% AND (mAA > baseline mAA OR score > baseline score) (strictly greater than EXP-034 baseline 1.9230769230769231% / 3.773584905660378%)",
+  "positive": "sanity_reproduction AND ba_converged AND center_improved AND metric_improved",
+  "partial": "sanity_reproduction AND ba_converged AND (some positive center reduction or metric improvement) but positive not met",
+  "negative": "otherwise",
+  "overall_verdict": "positive if BA_fixedR (primary) or BA_jointR (secondary) meets positive; report both method verdicts separately and state primary vs secondary"
+ }
+}

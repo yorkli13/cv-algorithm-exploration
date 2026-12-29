@@ -1,0 +1,182 @@
+{
+ "experiment_id": "EXP-038",
+ "title": "Repeatability, track-sampling stability, initialization and data-volume sensitivity of the EXP-037 primary staged radial f+k BA (ETs)",
+ "date_utc": "2026-12-22T12:36:08Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "OPENBLAS_NUM_THREADS": 4,
+  "NUMEXPR_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for evaluation, metric scoring and eval-only diagnostics (center errors, Horn metric, rotation diagnostics). GT never participates in RA/TA, track building, triangulation, track sampling, pinhole BA, radial BA variables/residuals/loss/bounds/initialization/regularization/stopping, scene labels or submission generation.",
+ "reuse": {
+  "features_matches": "work/featureout/ETs/{keypoints.h5,matches.h5} (canonical key1>key2 orientation swap), recon_pinhole K, 22 images",
+  "pipeline": "EXP-033 Stage A+B RA + EXP-034 Stage C TA + EXP-035 conflict-aware tracks / DLT triangulation / pinhole BA_fixedR+BA_jointR + EXP-037 primary staged radial BA (imported read-only from EXP-037 script)",
+  "notes": "EXP-037 artifacts are treated as read-only and snapshotted before/after this script; no EXP-037 file is written by EXP-038."
+ },
+ "hypotheses": {
+  "H1_baseline_reproduction": "Running the full deterministic pipeline with the EXP-035 top-2000 track selection (sort key: length>=3 first, -length, -parallax, rms, track_id) and the EXP-037 primary config must reproduce EXP-037 stored results (nfev/status 94/474 status 2, costs ~8563.931/10864.001, metric 51.43%/34.62%/100%, rel median 0.6503%, rel RMS 0.9416%) up to numerical tolerance.",
+  "H2_sampling_stability": "The deterministic EXP-037 selection is quality-biased (longer, higher-parallax tracks). Uniform random 2000-track samples from the same valid multi-view pool (length>=3, identical triangulation gates) across 4 independent seeds should still converge on both components and keep the primary scheme above the COLMAP pinhole reference (42.42%/26.92%) with clusterness 100% and mean rel RMS < 1.2%; modest seed-to-seed spread in cost/center/metric is expected from observation-subset differences. Prediction: all seeds converge (status=2) and the repeatability positive criteria are met; if a seed fails convergence or drops below COLMAP pinhole it is reported honestly.",
+  "H3_initialization_sensitivity": "On seed 101, compare warm pinhole jointR start (primary sqc) against cold pinhole fixedR starts: (a) EXP-037 defined cold variant staged_fk_scaled_uncentered_cold_fixedR (sq, fixedR init) and (b) matched primary sqc with fixedR init. EXP-037 showed (a) converged (165/436 evals) and reached 49.28%/32.69%; prediction: (a) converges and passes metric thresholds; (b) matched sqc cold start may converge or be slower / hit the 800 cap, which would indicate initialization-path sensitivity of the centered preconditioner; both outcomes are reported as-is.",
+  "H4_data_volume_sensitivity": "On seed 101, expanding from 2000 random tracks/component to all valid multi-view tracks (3733 comp0 / 3696 comp1, 1.87x tracks, ~1.53x/1.59x observations; maximum available under the same length>=3 validity rule) should preserve convergence and metric > COLMAP pinhole, and improve or saturate center/metric accuracy; runtime is kept within the experiment budget."
+ },
+ "fixed_design": {
+  "primary_config": {
+   "name": "staged_fk_scaled_centered",
+   "short": "primary_fk_sqc",
+   "label": "PRIMARY: staged per-image f+k in centered linear radial basis (sqc), soft_l1, no reg, warm start pinhole jointR",
+   "role": "primary",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  "pinhole_init_config": "EXP-035 BA_fixedR (centers+points, RA rotations, max_nfev=50) followed by BA_jointR initialized from fixedR (adds non-root rotations, max_nfev=50); reused verbatim per sampled subset",
+  "sampling_pool": "per component: all tracks from the EXP-035 conflict-aware union-find + DLT triangulation that pass the same validity gates (min length 2, positive depth all views, track RMS reprojection < 20 px, max pairwise parallax >= 2 deg); sampling frame = valid multi-view tracks with length >= 3 in canonical track_id order (comp0 pool 3733, comp1 pool 3696); track filtering/statistics rules identical to EXP-035/EXP-037",
+  "sampling_rules": {
+   "baseline_deterministic_top2000": "sort valid tracks by (0 if length>=3 else 1, -length, -parallax_deg, rms_reproj_px, track_id), take first 2000 (identical to EXP-035/EXP-037)",
+   "random_uniform_multiview_2000": "rng = np.random.default_rng([int(seed), int(component_id)]); rng.choice(len(pool_len3plus), size=min(2000, pool), replace=False); sorted indices; selected tracks kept in ascending track_id order",
+   "all_valid_multiview": "all valid tracks with length>=3 in canonical track_id order (full available pool: comp0 3733, comp1 3696; no random subset)"
+  },
+  "random_seeds": [
+   101,
+   202,
+   303,
+   404
+  ],
+  "runs": [
+   {
+    "tag": "baseline_repro",
+    "category": "baseline_reproduction",
+    "sampling_mode": "deterministic_top2000",
+    "seed": null,
+    "variant": "staged_fk_scaled_centered (primary sqc)",
+    "init": "pinhole_jointR"
+   },
+   {
+    "tag": "seed_101",
+    "category": "repeatability_random_seed",
+    "sampling_mode": "random_uniform_multiview_2000",
+    "seed": 101,
+    "variant": "staged_fk_scaled_centered (primary sqc)",
+    "init": "pinhole_jointR"
+   },
+   {
+    "tag": "seed_202",
+    "category": "repeatability_random_seed",
+    "sampling_mode": "random_uniform_multiview_2000",
+    "seed": 202,
+    "variant": "staged_fk_scaled_centered (primary sqc)",
+    "init": "pinhole_jointR"
+   },
+   {
+    "tag": "seed_303",
+    "category": "repeatability_random_seed",
+    "sampling_mode": "random_uniform_multiview_2000",
+    "seed": 303,
+    "variant": "staged_fk_scaled_centered (primary sqc)",
+    "init": "pinhole_jointR"
+   },
+   {
+    "tag": "seed_404",
+    "category": "repeatability_random_seed",
+    "sampling_mode": "random_uniform_multiview_2000",
+    "seed": 404,
+    "variant": "staged_fk_scaled_centered (primary sqc)",
+    "init": "pinhole_jointR"
+   },
+   {
+    "tag": "init_cold_sq_fixedR_seed101",
+    "category": "init_sensitivity",
+    "sampling_mode": "random_uniform_multiview_2000",
+    "seed": 101,
+    "variant": "staged_fk_scaled_uncentered_cold_fixedR (EXP-037 defined cold variant, sq)",
+    "init": "pinhole_fixedR"
+   },
+   {
+    "tag": "init_cold_sqc_fixedR_seed101",
+    "category": "init_sensitivity",
+    "sampling_mode": "random_uniform_multiview_2000",
+    "seed": 101,
+    "variant": "staged_fk_scaled_centered_cold_fixedR_matched (primary sqc, cold fixedR init)",
+    "init": "pinhole_fixedR"
+   },
+   {
+    "tag": "data_all_multiview_seed101",
+    "category": "data_volume_sensitivity",
+    "sampling_mode": "all_valid_multiview",
+    "seed": 101,
+    "variant": "staged_fk_scaled_centered (primary sqc)",
+    "init": "pinhole_jointR"
+   }
+  ],
+  "r0_sq_note": "sqc preconditioning scalar r0^2 follows the exact EXP-037 compute_r0_sq code path (built from the pinhole jointR state for warm primary; applied at the variant's own init state for matched cold sqc). Note: the EXP-037 function computes mean(yn^2 + r2^2) rather than literal mean(r2); it is only a fixed preconditioning scalar, so the model and optimal solution are unchanged. The original value/code path is preserved verbatim for exact reproducibility; true mean(r2) is also recorded.",
+  "primary_variant": {
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ],
+   "optimizer": "scipy least_squares trf, soft_l1 f_scale=4px, x_scale='jac', xtol=ftol=gtol=1e-7, analytic sparse CSR Jacobian"
+  }
+ },
+ "evaluation": {
+  "center_error": "per GT scene Umeyama similarity alignment of estimated centers; overall 19 estimated non-outlier images: abs median, abs RMS, rel median, rel RMS; per-scene abs/rel median/RMS; identical to EXP-035/036/037",
+  "metric": "ETs-only third_party/metric.py::score (harmonic, inl_cf=0, strict_cf=-1, skip_top_thresholds=2, to_dec=3) via temporary filtered GT/threshold files in EXP-038_tmp (cleaned) + explicit breakdown crosscheck; submission labels GT-free cluster0/cluster1/outliers, t=-R c",
+  "per_run_record": "status/success/nfev/cap, data robust cost init->final, obs reproj median/RMS, track RMS, min depth, k and f/f0 ranges, gauge errors, per-scene/overall center errors, metric score/mAA/clusterness and A/52, global rotation error median, wall timings"
+ },
+ "criteria": {
+  "baseline_reproduction": "RA/TA/tracks pool reproduce stored EXP-033/034/035 values; baseline pinhole fixedR/jointR and primary sqc reproduce stored EXP-037/EXP-035 results: nfev/status exact, costs/k/f/centers/metric within tolerances (cost <1e-6, k/f <1e-7, overall center metrics <1e-7, metric score/mAA/clusterness <1e-6), submission CSV sha256 equal if bit-identical.",
+  "R1_all_seed_converged": "for every random seed in [101,202,303,404], both components ok_ba_converged=True (final stage success=True, status in {1,2,3,4}, nfev<800 not cap-truncated, finite, data robust cost decreases, obs RMS and track RMS decrease, depths positive, gauge/root/root-rotation errors ok, bounds ok)",
+  "R2_metric": "all random seeds clusterness==100% AND (all seeds score>42.42% AND mAA>26.92% [COLMAP pinhole refs, 1e-9 tol], OR mean-1*sample_std > 42.42% AND mean-1*sample_std > 26.92%)",
+  "R3_center": "mean over random seeds of overall rel RMS < 1.2% AND no_seed_collapse: every seed n_estimated==19, score>42.42%, mAA>26.92%, rel RMS<1.5%",
+  "repeatability_positive": "baseline_reproduction AND R1_all_seed_converged AND R2_metric AND R3_center; also report mean/median/min/max/std/range; if not met, report honestly without adjusting criteria",
+  "init_sensitivity": "seed 101: each cold variant (defined cold sq fixedR and matched cold sqc fixedR) is init_robust if both components converge (ok_ba_converged) AND clusterness==100% AND score>42.42% AND mAA>26.92%; report deltas vs warm seed_101; init_sensitivity_pass = both cold variants init_robust (partial reported if only one)",
+  "data_volume_sensitivity": "all valid multiview tracks on seed 101 reference: data_volume_ok = both components converge AND clusterness==100% AND score>42.42% AND mAA>26.92% AND rel RMS<=1.2%; deltas vs seed_101 2000-track run reported (improvement/saturation/degradation)"
+ }
+}

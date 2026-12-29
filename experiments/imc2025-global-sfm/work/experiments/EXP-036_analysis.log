@@ -1,0 +1,178 @@
+============================================================================================================
+EXP-036: SIMPLE_RADIAL radial-distortion Bundle Adjustment on ETs (EXP-033 RA + EXP-034 TA + EXP-035 tracks/BA)
+started UTC: 2026-12-22T11:28:51Z
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 cv2=4.13.0 scipy=1.15.3 h5py=3.12.1 pycolmap=3.11.1
+threads: OMP=4 MKL=4 cv2.getNumThreads()=4 cpus=16
+refs sha256: EXP-033=732782ab76030337.. EXP-034=e735629c42b4fdcd.. EXP-035=e7baa8af82afc2f3..
+pre-registration: work\experiments\EXP-036_preregistration.json sha256=4a5b04f2c9c7089b9f29f622e9524bf8727fddf31f735d71c6f1a1847e6540f8
+============================================================================================================
+
+[1] Sanity checks: orientation / pycolmap SIMPLE_RADIAL formula / synthetic radial BA / pinhole equivalence
+  orientation h5 unit test: passed=True
+  SIMPLE_RADIAL pycolmap validation: passed=True cases=9 max_abs_diff_px=5.684e-14; inverse(cam_from_img vs cv2 iter100) max_norm_diff=7.772e-16; roundtrip=3.207e-12
+    synthetic_640x480_k-0.50: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=5.684e-14 px
+    synthetic_640x480_k-0.12: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=5.684e-14 px
+    synthetic_640x480_k0: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=0.000e+00 px
+    synthetic_640x480_k+0.10: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=5.684e-14 px
+    synthetic_640x480_k+0.50: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=2.842e-14 px
+    ETs_another_ET_360x640_k-0.10: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=2.842e-14 px
+    ETs_another_ET_360x640_k+0.10: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=5.684e-14 px
+    ETs_ET_480x640_k-0.15: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=2.842e-14 px
+    ETs_ET_480x640_k+0.10: model=CameraModelId.SIMPLE_RADIAL info='f, cx, cy, k' max|pycolmap - formula|=5.684e-14 px
+  synthetic radial BA: passed=True success=False status=0 nfev=50 cost 18422.640->2.418 reproj_rms 50.660->0.188px center_rel_med 0.0251->0.0041 rot_err_med 1.0416->0.2820deg k_abs_err_med 0.0900->0.00549 (max 0.00866) jac_ok=True
+  radial model pinhole equivalence (k=0 vs EXP-035 BAModel): passed=True residual_diff=5.68e-14 jac_diff=1.14e-13 x0_diff=0.00e+00 gauge_equal=True
+
+[2] ETs data load + EXP-033 Stage A/B + EXP-034 Stage C reproduction (primary recon_pinhole K)
+  ETs images=22 keypoints=89943 stored_pairs=157 key1>key2=125 raw_matches=68914
+  raw matches validation: all_indices_in_range=True dup_rows=0 kp_outside=0
+  K recon_pinhole: primary=21 fallback=1 models=['SIMPLE_PINHOLE'] f=[167.58,773.18] k_range=[0.0, 0.0] all_legal=True
+  source hashes: keypoints=a5b3f9aca75e matches=022876f4ae21
+    K[another_et_another_et001.png]: 360x640 f=535.9301 cx=180.0 cy=320.0 f_ratio=0.698 source=featureout_recon_bin
+    K[another_et_another_et002.png]: 360x640 f=543.1945 cx=180.0 cy=320.0 f_ratio=0.707 source=featureout_recon_bin
+    K[another_et_another_et003.png]: 360x640 f=554.4270 cx=180.0 cy=320.0 f_ratio=0.722 source=featureout_recon_bin
+    K[another_et_another_et004.png]: 360x640 f=551.6572 cx=180.0 cy=320.0 f_ratio=0.718 source=featureout_recon_bin
+    K[another_et_another_et005.png]: 360x640 f=543.0224 cx=180.0 cy=320.0 f_ratio=0.707 source=featureout_recon_bin
+    K[another_et_another_et006.png]: 360x640 f=542.3637 cx=180.0 cy=320.0 f_ratio=0.706 source=featureout_recon_bin
+    K[another_et_another_et007.png]: 360x640 f=548.4673 cx=180.0 cy=320.0 f_ratio=0.714 source=featureout_recon_bin
+    K[another_et_another_et008.png]: 360x640 f=547.6231 cx=180.0 cy=320.0 f_ratio=0.713 source=featureout_recon_bin
+    K[another_et_another_et009.png]: 360x640 f=552.5396 cx=180.0 cy=320.0 f_ratio=0.719 source=featureout_recon_bin
+    K[another_et_another_et010.png]: 360x640 f=552.6083 cx=180.0 cy=320.0 f_ratio=0.720 source=featureout_recon_bin
+    K[et_et000.png]: 480x640 f=719.4290 cx=240.0 cy=320.0 f_ratio=0.937 source=featureout_recon_bin
+    K[et_et001.png]: 480x640 f=726.7309 cx=240.0 cy=320.0 f_ratio=0.946 source=featureout_recon_bin
+    K[et_et002.png]: 480x640 f=727.9611 cx=240.0 cy=320.0 f_ratio=0.948 source=featureout_recon_bin
+    K[et_et003.png]: 480x640 f=720.3894 cx=240.0 cy=320.0 f_ratio=0.938 source=featureout_recon_bin
+    K[et_et004.png]: 480x640 f=725.0883 cx=240.0 cy=320.0 f_ratio=0.944 source=featureout_recon_bin
+    K[et_et005.png]: 480x640 f=716.8804 cx=240.0 cy=320.0 f_ratio=0.933 source=featureout_recon_bin
+    K[et_et006.png]: 480x640 f=719.1758 cx=240.0 cy=320.0 f_ratio=0.936 source=featureout_recon_bin
+    K[et_et007.png]: 480x640 f=726.1138 cx=240.0 cy=320.0 f_ratio=0.945 source=featureout_recon_bin
+    K[et_et008.png]: 480x640 f=717.3761 cx=240.0 cy=320.0 f_ratio=0.934 source=featureout_recon_bin
+  Stage A: pairs=157 reliable=96 time=0.571s | Stage B RA: median global rot err=1.4810 deg vs stored 1.4810 (diff 0.00000); root-gauge dR max=4.96e-10 over 21 images -> passed=True
+  Stage C comp0: nodes=10 edges=31 root=another_et_another_et002.png pruned=['outliers_out_et003.png'] | nonlinear nfev=24 success=True dir_resid med=1.083 deg
+  Stage C comp1: nodes=9 edges=25 root=et_et001.png pruned=[] | nonlinear nfev=27 success=True dir_resid med=1.225 deg
+  centers recovered for 19/22 images; without=['outliers_out_et001.png', 'outliers_out_et002.png', 'outliers_out_et003.png']
+  EXP-034 baseline center reproduction: compared=19 max|diff|=4.96e-10 scene_map_equal=True -> passed=True
+
+[3] Evaluation plumbing (GT eval only) + EXP-034 baseline metric reproduction
+  baseline metric reproduction: score 3.7736% (stored 3.7736%) mAA 1.9231% (stored 1.9231%) clusterness 100.00% -> passed=True; center eval reproduction=True
+  baseline center error: overall abs med=0.1640 rms=0.2553 rel med=0.0375 rel rms=0.0624
+
+[4] Multi-view keypoint tracks + DLT triangulation per component (identical to EXP-035)
+  comp0 (10 nodes, 31 edges): match_rows=31527 unique_obs=26093 tracks>=2=7674 conflicts_discarded=6824 merges=17386
+    valid points=6227 (len>=3: 3733; reject depth=38 rms=336 parallax=1073 svd=0); valid obs reproj med=2.419px; BA sample: selected=2000 obs=10097 length_hist={'4': 805, '5': 644, '6': 304, '7': 160, '8': 70, '9': 17} time=0.642s
+  comp1 (9 nodes, 25 edges): match_rows=25668 unique_obs=24599 tracks>=2=7307 conflicts_discarded=3134 merges=16548
+    valid points=6390 (len>=3: 3696; reject depth=0 rms=917 parallax=0 svd=0); valid obs reproj med=3.356px; BA sample: selected=2000 obs=8691 length_hist={'3': 145, '4': 1412, '5': 204, '6': 124, '7': 77, '8': 37, '9': 1} time=0.603s
+  tracks/triangulation reproduction vs EXP-035 stored: passed=True
+
+[5] Pinhole BA_fixedR + BA_jointR reproduction (EXP-035 baseline; E35 runner, unchanged)
+  comp0 pinhole BA_fixedR: nfev=27 success=True cost 145916.334->23304.222 obs_rms 8.481->2.731 jac_ok=True (2.76e-09) time=0.36s
+  comp0 pinhole BA_jointR: nfev=17 success=True cost 23304.222->8617.349 obs_rms 2.731->1.772 track_rms 2.854->1.777 jac_ok=True (3.45e-09) time=0.56s
+  comp1 pinhole BA_fixedR: nfev=33 success=True cost 198338.672->27905.681 obs_rms 10.078->3.348 jac_ok=True (3.96e-09) time=0.30s
+  comp1 pinhole BA_jointR: nfev=23 success=True cost 27905.681->11506.093 obs_rms 3.348->2.518 track_rms 3.242->2.421 jac_ok=True (3.53e-09) time=0.50s
+  pinhole BA reproduction vs EXP-035 stored: passed=True (details: BA_fixedR_comp0: cdiff=4.96e-10 rdiff=0.00e+00 costdiff=0.00e+00 nfev=[27, 27], BA_jointR_comp0: cdiff=4.84e-10 rdiff=4.83e-10 costdiff=0.00e+00 nfev=[17, 17], BA_fixedR_comp1: cdiff=4.58e-10 rdiff=0.00e+00 costdiff=0.00e+00 nfev=[33, 33], BA_jointR_comp1: cdiff=4.95e-10 rdiff=4.87e-10 costdiff=0.00e+00 nfev=[23, 23])
+  pinhole BA_jointR eval vs EXP-035 stored: score 34.9206% (stored 34.9206%) mAA 21.1538% (stored 21.1538%) clusterness 100.00% | center abs med 0.0306 (stored 0.0306) rel med 0.0078 (stored 0.0078) rel rms 0.0116 (stored 0.0116) -> passed=True
+    [pinhole jointR another_ET] abs med=0.0280 rel med=0.0071 rel rms=0.0098 Horn mAA=0.2857142857142857
+    [pinhole jointR ET] abs med=0.0355 rel med=0.0081 rel rms=0.0133 Horn mAA=0.125
+
+[6] Radial BA variants (jointR = free centers + non-root rotations + 3D points + radial params)
+  --- radial_per_image_k: radial jointR per-image k, f fixed (PRIMARY) | k_mode=per_image f_mode=fixed init=pinhole_jointR ---
+    comp0 radial_per_image_k: npts=2000 nobs=10097 nparams=6063 (+k:10 +f:0) success=False status=0 nfev=50 cost 8617.349->8582.496 (scipy diff 0.0e+00) jac_ok=True (4.30e-09) time=1.01s
+      reproj before: obs med=0.612 rms=1.772 p90=1.618px | after: obs med=0.611 rms=1.770 p90=1.623px | track_rms med 0.724->0.721 rms 1.777->1.775px
+      depths min 0.6634->0.6651 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 rootrot=0.00e+00 | rot change vs init (nonroot) med=0.024 max=0.088 deg | center disp vs init rms=0.0015 max=0.0024
+      k per node: another_et_another_et001.png=+0.01421, another_et_another_et002.png=+0.00716, another_et_another_et003.png=+0.00930, another_et_another_et004.png=-0.00248, another_et_another_et005.png=+0.00983, another_et_another_et006.png=+0.00340, another_et_another_et007.png=-0.00370, another_et_another_et008.png=+0.00319, another_et_another_et009.png=-0.00799, another_et_another_et010.png=-0.01121
+      k stats: min=-0.01121 med=+0.00329 max=+0.01421 | max|k|=0.01421 | at_bound=0 [] | f_ratio range=[1.0000,1.0000] f_at_bound=0
+    comp1 radial_per_image_k: npts=2000 nobs=8691 nparams=6056 (+k:9 +f:0) success=False status=0 nfev=50 cost 11506.093->11092.234 (scipy diff 0.0e+00) jac_ok=True (3.96e-09) time=0.96s
+      reproj before: obs med=0.532 rms=2.518 p90=1.682px | after: obs med=0.469 rms=2.492 p90=1.645px | track_rms med 0.618->0.538 rms 2.421->2.396px
+      depths min 1.0097->0.9985 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 rootrot=0.00e+00 | rot change vs init (nonroot) med=0.165 max=0.324 deg | center disp vs init rms=0.0052 max=0.0081
+      k per node: et_et000.png=-0.07921, et_et001.png=-0.08964, et_et002.png=-0.06692, et_et003.png=-0.07295, et_et004.png=-0.08247, et_et005.png=-0.09515, et_et006.png=-0.07501, et_et007.png=-0.08292, et_et008.png=-0.08404
+      k stats: min=-0.09515 med=-0.08247 max=-0.06692 | max|k|=0.09515 | at_bound=0 [] | f_ratio range=[1.0000,1.0000] f_at_bound=0
+  --- radial_shared_k: radial jointR shared k per component | k_mode=shared f_mode=fixed init=pinhole_jointR ---
+    comp0 radial_shared_k: npts=2000 nobs=10097 nparams=6054 (+k:1 +f:0) success=True status=2 nfev=18 cost 8617.349->8608.756 (scipy diff 0.0e+00) jac_ok=True (4.07e-09) time=0.32s
+      reproj before: obs med=0.612 rms=1.772 p90=1.618px | after: obs med=0.612 rms=1.773 p90=1.620px | track_rms med 0.724->0.724 rms 1.777->1.778px
+      depths min 0.6634->0.6638 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 rootrot=0.00e+00 | rot change vs init (nonroot) med=0.027 max=0.052 deg | center disp vs init rms=0.0006 max=0.0012
+      shared k=0.005427 | k range=[0.005427,0.005427] | k_at_bound=[]
+    comp1 radial_shared_k: npts=2000 nobs=8691 nparams=6048 (+k:1 +f:0) success=False status=0 nfev=50 cost 11506.093->11114.388 (scipy diff 0.0e+00) jac_ok=True (4.52e-09) time=0.90s
+      reproj before: obs med=0.532 rms=2.518 p90=1.682px | after: obs med=0.474 rms=2.494 p90=1.625px | track_rms med 0.618->0.541 rms 2.421->2.398px
+      depths min 1.0097->0.9997 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 rootrot=0.00e+00 | rot change vs init (nonroot) med=0.217 max=0.327 deg | center disp vs init rms=0.0060 max=0.0089
+      shared k=-0.079783 | k range=[-0.079783,-0.079783] | k_at_bound=[]
+  --- radial_per_image_fk: radial jointR per-image k + per-image f | k_mode=per_image f_mode=per_image init=pinhole_jointR ---
+    comp0 radial_per_image_fk: npts=2000 nobs=10097 nparams=6073 (+k:10 +f:10) success=False status=0 nfev=50 cost 8617.349->8564.855 (scipy diff 0.0e+00) jac_ok=True (4.03e-09) time=1.09s
+      reproj before: obs med=0.612 rms=1.772 p90=1.618px | after: obs med=0.612 rms=1.768 p90=1.619px | track_rms med 0.724->0.722 rms 1.777->1.773px
+      depths min 0.6634->0.6614 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 rootrot=0.00e+00 | rot change vs init (nonroot) med=0.024 max=0.064 deg | center disp vs init rms=0.0021 max=0.0047
+      k per node: another_et_another_et001.png=+0.01576, another_et_another_et002.png=+0.00323, another_et_another_et003.png=+0.01704, another_et_another_et004.png=-0.00537, another_et_another_et005.png=+0.00956, another_et_another_et006.png=+0.00296, another_et_another_et007.png=-0.00237, another_et_another_et008.png=+0.00401, another_et_another_et009.png=-0.00895, another_et_another_et010.png=-0.02177
+      k stats: min=-0.02177 med=+0.00310 max=+0.01704 | max|k|=0.02177 | at_bound=0 [] | f_ratio range=[0.9954,1.0036] f_at_bound=0
+    comp1 radial_per_image_fk: npts=2000 nobs=8691 nparams=6065 (+k:9 +f:9) success=False status=0 nfev=50 cost 11506.093->10928.280 (scipy diff 0.0e+00) jac_ok=True (4.35e-09) time=1.26s
+      reproj before: obs med=0.532 rms=2.518 p90=1.682px | after: obs med=0.441 rms=2.479 p90=1.601px | track_rms med 0.618->0.510 rms 2.421->2.383px
+      depths min 1.0097->1.0022 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 rootrot=0.00e+00 | rot change vs init (nonroot) med=0.278 max=0.469 deg | center disp vs init rms=0.0070 max=0.0111
+      k per node: et_et000.png=-0.08642, et_et001.png=-0.10104, et_et002.png=-0.08322, et_et003.png=-0.08384, et_et004.png=-0.10220, et_et005.png=-0.11639, et_et006.png=-0.08818, et_et007.png=-0.09043, et_et008.png=-0.11341
+      k stats: min=-0.11639 med=-0.09043 max=-0.08322 | max|k|=0.11639 | at_bound=0 [] | f_ratio range=[0.9830,0.9971] f_at_bound=0
+  --- radial_per_image_k_from_fixedR: radial jointR per-image k cold-started from pinhole BA_fixedR | k_mode=per_image f_mode=fixed init=pinhole_fixedR ---
+    comp0 radial_per_image_k_from_fixedR: npts=2000 nobs=10097 nparams=6063 (+k:10 +f:0) success=False status=0 nfev=50 cost 23304.222->8589.275 (scipy diff 0.0e+00) jac_ok=True (3.55e-09) time=1.47s
+      reproj before: obs med=0.988 rms=2.731 p90=3.323px | after: obs med=0.612 rms=1.769 p90=1.616px | track_rms med 1.206->0.726 rms 2.854->1.774px
+      depths min 0.6376->0.6615 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 rootrot=0.00e+00 | rot change vs init (nonroot) med=0.914 max=8.228 deg | center disp vs init rms=0.0954 max=0.2560
+      k per node: another_et_another_et001.png=+0.02128, another_et_another_et002.png=+0.01024, another_et_another_et003.png=+0.00820, another_et_another_et004.png=-0.00345, another_et_another_et005.png=+0.01228, another_et_another_et006.png=+0.00696, another_et_another_et007.png=-0.00061, another_et_another_et008.png=+0.00709, another_et_another_et009.png=-0.00175, another_et_another_et010.png=+0.01170
+      k stats: min=-0.00345 med=+0.00764 max=+0.02128 | max|k|=0.02128 | at_bound=0 [] | f_ratio range=[1.0000,1.0000] f_at_bound=0
+    comp1 radial_per_image_k_from_fixedR: npts=2000 nobs=8691 nparams=6056 (+k:9 +f:0) success=False status=0 nfev=50 cost 27905.681->11091.450 (scipy diff 0.0e+00) jac_ok=True (4.21e-09) time=1.05s
+      reproj before: obs med=1.503 rms=3.348 p90=4.116px | after: obs med=0.464 rms=2.492 p90=1.630px | track_rms med 1.709->0.528 rms 3.242->2.397px
+      depths min 0.9739->0.9840 all_pos=True | gauge_err=0.00e+00 root_err=0.00e+00 rootrot=0.00e+00 | rot change vs init (nonroot) med=1.617 max=2.274 deg | center disp vs init rms=0.0426 max=0.0616
+      k per node: et_et000.png=-0.08878, et_et001.png=-0.09766, et_et002.png=-0.08125, et_et003.png=-0.08295, et_et004.png=-0.09158, et_et005.png=-0.10482, et_et006.png=-0.08375, et_et007.png=-0.09110, et_et008.png=-0.08928
+      k stats: min=-0.10482 med=-0.08928 max=-0.08125 | max|k|=0.10482 | at_bound=0 [] | f_ratio range=[1.0000,1.0000] f_at_bound=0
+
+[7] Evaluation of radial BA variants (GT eval only): Umeyama centers + rotations + edge dirs + third_party metric
+  --- radial_per_image_k (radial jointR per-image k, f fixed (PRIMARY)) ---
+    [another_ET] abs med/mean/p90/max=0.0282/0.0310/0.0506/0.0653 rms=0.0362 | rel med=0.0072 rms=0.0092 | Horn mAA=0.35714285714285715 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 5, '0.02': 6, '0.04': 7} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 1, '0.01': 2, '0.02': 4, '0.04': 6}
+    [ET] abs med/mean/p90/max=0.0383/0.0503/0.0835/0.0846 rms=0.0556 | rel med=0.0087 rms=0.0126 | Horn mAA=0.125 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 5}
+    [overall n=19] abs med/mean/p90/max=0.0329/0.0402/0.0739/0.0846 rms=0.0464 | rel med=0.0075 rms=0.0110
+    metric ETs-only: score=40.0000% mAA=25.0000% clusterness=100.0000% (A=13/52 cluster 19/19; crosscheck=True diff=0.0e+00)
+    global rotation err (per-scene Kabsch aligned): med=0.308 mean=0.370 p90=0.588 max=0.913 deg | edge world-dir err: med=0.713 p90=1.686 deg
+  --- radial_shared_k (radial jointR shared k per component) ---
+    [another_ET] abs med/mean/p90/max=0.0289/0.0334/0.0589/0.0663 rms=0.0388 | rel med=0.0074 rms=0.0099 | Horn mAA=0.2857142857142857 hits={'0.002': 1, '0.005': 3, '0.008': 3, '0.01': 4, '0.02': 6, '0.04': 7} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 1, '0.02': 4, '0.04': 6}
+    [ET] abs med/mean/p90/max=0.0427/0.0505/0.0853/0.0864 rms=0.0562 | rel med=0.0097 rms=0.0127 | Horn mAA=0.25 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 5} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 4}
+    [overall n=19] abs med/mean/p90/max=0.0349/0.0415/0.0808/0.0864 rms=0.0478 | rel med=0.0080 rms=0.0113
+    metric ETs-only: score=42.4242% mAA=26.9231% clusterness=100.0000% (A=14/52 cluster 19/19; crosscheck=True diff=0.0e+00)
+    global rotation err (per-scene Kabsch aligned): med=0.324 mean=0.373 p90=0.613 max=0.929 deg | edge world-dir err: med=0.589 p90=1.787 deg
+  --- radial_per_image_fk (radial jointR per-image k + per-image f) ---
+    [another_ET] abs med/mean/p90/max=0.0327/0.0313/0.0559/0.0636 rms=0.0372 | rel med=0.0083 rms=0.0095 | Horn mAA=0.32142857142857145 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 4, '0.02': 5, '0.04': 8} umeyama_hits={'0.002': 0, '0.005': 1, '0.008': 1, '0.01': 2, '0.02': 4, '0.04': 6}
+    [ET] abs med/mean/p90/max=0.0351/0.0417/0.0670/0.0784 rms=0.0460 | rel med=0.0080 rms=0.0104 | Horn mAA=0.25 hits={'0.002': 3, '0.005': 3, '0.008': 4, '0.01': 4, '0.02': 4, '0.04': 6} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 1, '0.04': 5}
+    [overall n=19] abs med/mean/p90/max=0.0351/0.0362/0.0637/0.0784 rms=0.0416 | rel med=0.0080 rms=0.0099
+    metric ETs-only: score=44.7761% mAA=28.8462% clusterness=100.0000% (A=15/52 cluster 19/19; crosscheck=True diff=0.0e+00)
+    global rotation err (per-scene Kabsch aligned): med=0.323 mean=0.382 p90=0.621 max=0.954 deg | edge world-dir err: med=0.687 p90=1.377 deg
+  --- radial_per_image_k_from_fixedR (radial jointR per-image k cold-started from pinhole BA_fixedR) ---
+    [another_ET] abs med/mean/p90/max=0.0244/0.0293/0.0508/0.0671 rms=0.0346 | rel med=0.0062 rms=0.0088 | Horn mAA=0.42857142857142855 hits={'0.002': 3, '0.005': 4, '0.008': 4, '0.01': 5, '0.02': 7, '0.04': 8} umeyama_hits={'0.002': 0, '0.005': 1, '0.008': 1, '0.01': 1, '0.02': 5, '0.04': 7}
+    [ET] abs med/mean/p90/max=0.0457/0.0537/0.0863/0.0986 rms=0.0598 | rel med=0.0104 rms=0.0136 | Horn mAA=0.125 hits={'0.002': 3, '0.005': 3, '0.008': 3, '0.01': 3, '0.02': 4, '0.04': 5} umeyama_hits={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 4}
+    [overall n=19] abs med/mean/p90/max=0.0347/0.0409/0.0817/0.0986 rms=0.0482 | rel med=0.0080 rms=0.0113
+    metric ETs-only: score=44.7761% mAA=28.8462% clusterness=100.0000% (A=15/52 cluster 19/19; crosscheck=True diff=0.0e+00)
+    global rotation err (per-scene Kabsch aligned): med=0.463 mean=0.542 p90=0.986 max=1.496 deg | edge world-dir err: med=0.638 p90=1.776 deg
+
+[8] Comparisons vs pinhole BA_jointR (EXP-035 baseline) + pre-registered criteria
+  [radial_per_image_k] vs pinhole jointR: overall abs med reduction=-7.36% rms reduction=+5.50% | rel med reduction=+4.40% rel rms reduction=+5.53% | metric delta score=+5.0794pp mAA=+3.8462pp cluster=+0.0000pp
+    [another_ET] abs med 0.0280->0.0282 (-0.51%); rel med 0.0071->0.0072 (-0.51%, ratio 1.005); rel rms ratio 0.940; Horn mAA 0.2857142857142857->0.35714285714285715
+    [ET] abs med 0.0355->0.0383 (-7.99%); rel med 0.0081->0.0087 (-7.99%, ratio 1.080); rel rms ratio 0.947; Horn mAA 0.125->0.125
+    convergence: False | center_improved=False (overall_sig=False scene_sig=False) | metric_improved=True | verdict_wo_sanity=negative
+  [radial_shared_k] vs pinhole jointR: overall abs med reduction=-13.96% rms reduction=+2.64% | rel med reduction=-2.14% rel rms reduction=+2.38% | metric delta score=+7.5036pp mAA=+5.7692pp cluster=+0.0000pp
+    [another_ET] abs med 0.0280->0.0289 (-3.22%); rel med 0.0071->0.0074 (-3.22%, ratio 1.032); rel rms ratio 1.007; Horn mAA 0.2857142857142857->0.2857142857142857
+    [ET] abs med 0.0355->0.0427 (-20.38%); rel med 0.0081->0.0097 (-20.38%, ratio 1.204); rel rms ratio 0.957; Horn mAA 0.125->0.25
+    convergence: False | center_improved=False (overall_sig=False scene_sig=False) | metric_improved=True | verdict_wo_sanity=negative
+  [radial_per_image_fk] vs pinhole jointR: overall abs med reduction=-14.66% rms reduction=+15.25% | rel med reduction=-2.10% rel rms reduction=+14.26% | metric delta score=+9.8555pp mAA=+7.6923pp cluster=+0.0000pp
+    [another_ET] abs med 0.0280->0.0327 (-16.68%); rel med 0.0071->0.0083 (-16.68%, ratio 1.167); rel rms ratio 0.967; Horn mAA 0.2857142857142857->0.32142857142857145
+    [ET] abs med 0.0355->0.0351 (+1.04%); rel med 0.0081->0.0080 (+1.04%, ratio 0.990); rel rms ratio 0.784; Horn mAA 0.125->0.25
+    convergence: False | center_improved=False (overall_sig=False scene_sig=False) | metric_improved=True | verdict_wo_sanity=negative
+  [radial_per_image_k_from_fixedR] vs pinhole jointR: overall abs med reduction=-13.35% rms reduction=+1.82% | rel med reduction=-2.06% rel rms reduction=+2.44% | metric delta score=+9.8555pp mAA=+7.6923pp cluster=+0.0000pp
+    [another_ET] abs med 0.0280->0.0244 (+12.76%); rel med 0.0071->0.0062 (+12.76%, ratio 0.872); rel rms ratio 0.899; Horn mAA 0.2857142857142857->0.42857142857142855
+    [ET] abs med 0.0355->0.0457 (-28.60%); rel med 0.0081->0.0104 (-28.60%, ratio 1.286); rel rms ratio 1.019; Horn mAA 0.125->0.125
+    convergence: False | center_improved=False (overall_sig=False scene_sig=False) | metric_improved=True | verdict_wo_sanity=negative
+  sanity_and_reproduction_all_passed=True (jacobian_all=True)
+  [radial_per_image_k PRIMARY] ba_converged=False center_improved=False metric_improved=True -> positive=False partial=False verdict=negative
+  [radial_shared_k] ba_converged=False center_improved=False metric_improved=True -> positive=False partial=False verdict=negative
+  [radial_per_image_fk] ba_converged=False center_improved=False metric_improved=True -> positive=False partial=False verdict=negative
+  [radial_per_image_k_from_fixedR] ba_converged=False center_improved=False metric_improved=True -> positive=False partial=False verdict=negative
+  overall_verdict (PRIMARY=radial_per_image_k) = negative; secondary_positive=[]
+
+[9] Resources / cleanup / integrity
+  total wall=13.25s; timings: sanity_s=0.187s, load_data_s=0.041s, stage_a_s=0.573s, stage_b_ra_s=0.076s, baseline_ta_s=0.025s, baseline_eval_s=0.063s, tracks_triangulation_s=1.255s, pinhole_ba_s=1.816s, pinhole_eval_s=0.168s, ba_radial_per_image_k_s=2.025s, ba_radial_shared_k_s=1.270s, ba_radial_per_image_fk_s=2.403s, ba_radial_per_image_k_from_fixedR_s=2.568s, radial_eval_s=0.429s, cleanup_s=0.000s
+  resources: {"wall_s": 13.249990499996784, "n_samples": 122, "proc_cpu_percent_mean": 99.15163934426228, "proc_cpu_percent_max": 116.4, "sys_cpu_percent_mean": 13.147540983606559, "sys_cpu_percent_max": 31.0, "rss_max_mb": 173.9375, "rss_mean_mb": 147.6284579918033, "peak_wset_max_mb": 176.65625, "cpu_user_s": 11.578125, "cpu_system_s": 1.671875}
+  cleanup: removed_files=['work/experiments/EXP-036_tmp/gt_ETs.csv', 'work/experiments/EXP-036_tmp/th_ETs.csv'] removed_bytes=5559 tmp_dir_removed=True
+  integrity protected: files before=150 after=150 all_unchanged=True added=[] removed=[] changed=[]
+  integrity all targets (incl. EXP-033/034/035 artifacts and __pycache__): files before=174 after=174 all_unchanged=True added=[] removed=[] changed=[]
+  EXPERIMENT_LOG untouched by script: True
+
+[10] Done. Results JSON: work/experiments/EXP-036_results.json

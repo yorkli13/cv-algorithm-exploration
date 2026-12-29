@@ -1,0 +1,129 @@
+{
+ "experiment_id": "EXP-040",
+ "title": "Coverage-aware robust outlier rejection / soft reweighting + convergence budget on EXP-037 primary sqc radial BA (ETs) + multi-seed replication",
+ "date_utc": "2026-12-22T13:33:45Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "OPENBLAS_NUM_THREADS": 4,
+  "NUMEXPR_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for evaluation, metric scoring and eval-only diagnostics. GT never participates in selection, outlier thresholds/weights/guards, BA variables/residuals/loss/weights/bounds/initialization/stopping, scene labels or submission generation.",
+ "development_note": "Design informed by EXP-039 stored results and a GT-free residual probe on baseline S3 (deleted): per-image outlier fractions >8px were 0.0-0.84% (comp0) and 0.0-1.97% (comp1), so an 80%/50-obs hard coverage guard is expected to be non-binding on the deterministic subset and B1 itself did not delete any camera's coverage; B1 instability across seeds is therefore hypothesized to be optimization/sensitivity to hard deletion rather than coverage collapse. Threshold 8px=2*f_scale inherited from EXP-039; weight scale 4px=f_scale; no GT used for any choice.",
+ "hypotheses": {
+  "H1_V1_coverage_guard_control": "Explicit per-image coverage guard on hard rejection keeps coverage intact; because actual outlier fractions are <2% per image on deterministic baseline, V1 should reproduce EXP-039 B1 deterministic result (55.56/38.46, relRMS 0.879%) but comp1 S4 cap 800 remains unconverged and seed metric gain was not reproducible in EXP-039.",
+  "H2_V2_soft_reweight": "Instead of hard deletion, smoothly downweight observations with residual >8px while preserving all images/tracks and a coverage weight floor. Preserving constraints/coverage should stabilize metric across seeds and retain part/all of the deterministic gain; if weighted S4 converges within budget, check metric/center.",
+  "H3_V3_reject_plus_budget": "Coverage-aware rejection with sufficient staged budget (S3 cap 1500, S4 cap 2400) should remove EXP-039 B1's cap failure (deterministic comp1 S4 needed 1860/2000 in EXP-039 posthoc) and preserve the deterministic +4.13pp metric / -6.9% relRMS improvement with true final-stage convergence. Multi-seed replication will test whether the metric gain is stable or was subset-specific."
+ },
+ "fixed_design": {
+  "reuse": "EXP-033..039 read-only in-memory modules; ETs featureout keypoints/matches; per variant recompute pinhole fixedR+jointR on that variant's selected tracks; sqc radial config identical to EXP-037 PRIMARY.",
+  "primary_radial_config": {
+   "name": "staged_fk_scaled_centered",
+   "short": "primary_fk_sqc",
+   "label": "PRIMARY: staged per-image f+k in centered linear radial basis (sqc), soft_l1, no reg, warm start pinhole jointR",
+   "role": "primary",
+   "k_mode": "per_image",
+   "f_mode": "per_image",
+   "param_mode": "sqc",
+   "init": "pinhole_jointR",
+   "r0_mode": "mean_r2",
+   "reg_w_k": 0.0,
+   "reg_w_s": 0.0,
+   "loss": "soft_l1",
+   "f_scale": 4.0,
+   "stages": [
+    [
+     "S1_intrinsics_only",
+     "intr",
+     60
+    ],
+    [
+     "S2_pose_points_fixed_intrinsics",
+     "pose",
+     150
+    ],
+    [
+     "S3_joint_all",
+     "all",
+     800
+    ]
+   ]
+  },
+  "stages_common": {
+   "S1": [
+    "intr",
+    60,
+    "soft_l1",
+    4.0
+   ],
+   "S2": [
+    "pose",
+    150,
+    "soft_l1",
+    4.0
+   ]
+  },
+  "variant_stages": {
+   "V1_cov_reject_cap800": {
+    "S3_cap": 800,
+    "S4_cap": 800,
+    "robust_mode": "filter_cov"
+   },
+   "V2_cov_soft_reweight_budget": {
+    "S3_cap": 1500,
+    "S4_cap": 2400,
+    "robust_mode": "reweight_cov"
+   },
+   "V3_cov_reject_budget": {
+    "S3_cap": 1500,
+    "S4_cap": 2400,
+    "robust_mode": "filter_cov"
+   }
+  },
+  "filter_cov_rule": {
+   "thr_px": 8.0,
+   "min_obs_per_track": 2,
+   "per_image_keep_frac_min": 0.8,
+   "per_image_min_obs": 50,
+   "rule": "candidate >8px obs; per image allow at most n_img - max(ceil(0.8*n_img),50) deletions (keep largest-residual candidates as dropped; restore smaller candidates if cap exceeded); then drop tracks left with <2 obs."
+  },
+  "soft_reweight_rule": {
+   "thr_px": 8.0,
+   "scale_px": 4.0,
+   "w_floor": 0.02,
+   "per_image_retained_weight_frac_min": 0.8,
+   "per_track_min_active": 2,
+   "per_track_min_weight": 0.5,
+   "formula": "w=1 if r<=8px else 1/(1+((r-8)/4)^2), floor 0.02; if per-image sum(w)/n_img<0.8 raise weights toward 1 to meet 0.8; per track raise lowest-residual weights to >=0.5 until >=2 active; residual rows scaled by sqrt(w), loss soft_l1 f_scale=4; weights frozen at S3 (single IRLS outer step); all 2000 tracks/obs retained."
+  },
+  "selection": "deterministic top-2000 baseline for V1/V2/V3 (same as EXP-037/039); multi-seed uses EXP-038 random_uniform_multiview_2000 rule with seeds 101/202/303.",
+  "r0_sq": "EXP-037/038 compute_r0_sq code path at each run's pinhole jointR state (preconditioning scalar only; model unchanged).",
+  "evaluation": "EXP-035..039 Umeyama center eval + third_party/metric.py via EXP-034 helpers (temporary filtered GT/threshold in EXP-040_tmp, cleaned); GT-free labels cluster0/cluster1/outliers."
+ },
+ "criteria": {
+  "sanity": "static sanity (orientation unit test, pycolmap SIMPLE_RADIAL formula, synthetic radial BA, pinhole equivalence) + RA/TA/tracks-pool reproduction + every run first-stage (and weighted-stage when present) analytic Jacobian FD passed.",
+  "baseline_reproduction": "baseline_repro matches stored EXP-037 primary: nfev/status 94/474 status 2, cost 8563.931/10864.001, k/f diff <1e-7, four center metrics diff <1e-6, metric 51.4286/34.6154/100 diff <1e-6, submission sha256 identical.",
+  "coverage_ok": "for both components: zero images with zero observations; hard-rejection per-image retained observations >=80% and >=50; soft-reweight per-image retained effective weight fraction >=80% and all images retained; all tracks preserved in V2; record min/median/max obs, pair coverage, per-image deletion/weight fraction.",
+  "ba_converged": "for both components ok_ba_converged=True: final stage success=True, status in {1,2,3,4}, nfev<cap, finite, final stage objective cost decreases, final dataset effective fs4 cost decreases from pinhole jointR init, effective obs RMS and track RMS decrease on final dataset (weighted residual stats for V2; cleaned dataset for V1/V3), all depths >0, gauge/root/root-rotation errors <1e-7/1e-9/1e-9, |k|<=1, f/f0 in [0.5,1.5]. all_stages_success and intermediate cap hits reported separately.",
+  "deterministic_positive": "sanity & baseline_reproduction & ba_converged & clusterness==100% & coverage_ok & (score > 51.4286% AND mAA > 34.6154%) & overall relRMS <= 0.9416% & per-GT-scene rel-median ratio <=1.25 vs reproduced baseline.",
+  "best_variant_rule": "among V1,V2,V3 passing ba_converged & clusterness 100% & coverage_ok, pick highest score, then mAA, then lowest relRMS, then absMed; if none, same ranking over all V1/V2/V3. Multi-seed replication is run for this deterministic best variant (expected V3).",
+  "multi_seed_positive": "seeds 101/202/303 with EXP-038 random rule: all 3 seeds final stage converged (success, status in {1,2,3,4}, nfev<cap) for both components, clusterness 100%, coverage_ok; mean score > EXP-038 same-seed baseline mean (3 seeds 54.8031%) AND > EXP-038 4-seed mean (52.8670%); mean mAA > same-seed mean (37.8205%) AND > 4-seed mean (36.0577%); mean relRMS <= same-seed mean (0.796894%) AND <= 4-seed mean (0.828672%); stability: at least 2/3 seeds have score >= same-seed baseline score and at least 2/3 seeds have relRMS <= same-seed baseline relRMS.",
+  "overall": "positive iff sanity & baseline_reproduction & deterministic_positive on the deterministic best variant & multi_seed_positive on that variant. Otherwise negative with reasons; no threshold changes or post-hoc re-tuning."
+ },
+ "resource_budget": {
+  "cpu_threads": 4,
+  "target_total_wall_s": [
+   360,
+   480
+  ],
+  "gpu": "none",
+  "kaggle_submission": false,
+  "seeds": [
+   101,
+   202,
+   303
+  ]
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "experiment_id": "EXP-034",
+ "title": "Global SfM stage C: translation direction estimation, translation averaging (linear spectral init + robust nonlinear refinement), camera-center recovery",
+ "date_utc": "2026-12-22T10:13:58Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) are used ONLY for evaluation, category statistics, coordinate-convention validation and oracle/noise-floor diagnostics. GT never participates in edge selection, weights, initialization, optimization, component labels or threshold/loss selection.",
+ "hypotheses": {
+  "H1_center_accuracy": "Robust nonlinear translation averaging (soft_l1 on oriented unit-direction residuals) reduces the overall camera-center error relative to the EXP-033 linear spectral translation averaging, especially where linear projection residuals are biased by high-weight noisy relative-translation directions.",
+  "H2_metric": "Improved center accuracy may unlock some ETs metric threshold hits (non-zero mAA/score), but because kept-edge world direction errors are ~2-3 deg while ETs thresholds 0.008-0.04 m correspond to ~0.2-1% of scene RMS, metric-level parity with COLMAP is NOT expected from pairwise direction-only TA."
+ },
+ "reuse_stage_a_b": {
+  "script_reference": "work/experiments/EXP-033_rotation_averaging.py (imported read-only; sys.dont_write_bytecode=True)",
+  "K": "ETs primary recon_pinhole from featureout/ETs/colmap_rec_aliked/0 cameras.bin with legality gate and DB-prior fallback (identical to EXP-033)",
+  "stage_a": "identical EXP-033 primary: raw>=15, 5-point E RANSAC prob=.999, threshold=4/sqrt(f1*f2), maxIters=1000, seed=20261222; recoverPose cheirality; reliable edge nE>=30 & nE/raw>=0.5 & nvalid/nE>=0.8",
+  "stage_b": "identical EXP-033: per connected component root=max weighted degree R_root=I; Kruskal max spanning tree init; residual sqrt(nvalid/median)*Log(R_j^T R_ij R_i); least_squares trf soft_l1 f_scale=0.05 rad max_nfev=200; root-gauge rotations compared to EXP-033_results.json",
+  "ra_reproduction_tolerance_deg": 0.05
+ },
+ "coordinate_convention": {
+  "pose": "X_cam_i = R_i X_world + t_i; camera center c_i = -R_i^T t_i; inverse t_i = -R_i c_i",
+  "relative_pose": "for canonical (a,b) a<b: X_cam_b = R_ab X_cam_a + t_ab, R_ab = R_b R_a^T, t_ab = t_b - R_ab t_a = -R_b(c_b - c_a)",
+  "world_direction": "d_ab = -R_b^T t_ab (unit) is directed parallel to c_b - c_a",
+  "sanity": "synthetic multi-camera 3D E/recoverPose direction test + pose roundtrip; synthetic exact TA recovery; synthetic TA with one low-weight outlier edge; RA reproduction check"
+ },
+ "stage_c": {
+  "edge_filter_gt_free": "reliable Stage-A edges with post-RA rotation residual < 5.0 deg; connected components; iterative degree<=1 pruning (2-core) while >=3 nodes; components with <3 nodes / no edges get no centers",
+  "weights": "w_e = n_valid / median_component(n_valid) (same as EXP-033 Stage C / RA)",
+  "gauge_root": "root = max weighted-degree node (tie lexicographic), c_root = 0; RMS radius of component centers normalized to 1",
+  "linear_init": "minimize sum_e w_e ||(I - d_e d_e^T)(c_b - c_a)||^2 via smallest eigenvector of reduced L (same as EXP-033 Stage C); resolve global eigenvector sign GT-free by maximizing sum_e w_e dot(unit(c_b-c_a), d_e) (flip all centers if negative)",
+  "nonlinear_refinement": {
+   "parameters": "all non-root camera centers (3(n-1)); root=0; C normalized to RMS radius 1 inside residual (scale gauge)",
+   "residual_per_edge": "r_e = sqrt(w_e) * (unit(c_b - c_a) - d_e) in R^3; unit=0 if ||c_b-c_a||<=1e-12 (collapse residual norm 1, penalized)",
+   "optimizer": {
+    "method": "trf",
+    "loss": "soft_l1",
+    "f_scale_rad": 0.05,
+    "max_nfev": 200,
+    "xtol": 1e-10,
+    "ftol": 1e-10,
+    "gtol": 1e-10,
+    "init": "linear spectral solution"
+   },
+   "note": "||unit-d|| = 2 sin(theta/2) ~ theta near 0; fixed loss/scale/weights, no grid search"
+  },
+  "scene_labels_and_submission": "each finalized 2-core component -> user scene 'cluster{component_id}' (GT-free); images without centers -> user scene 'outliers' with NaN R,t; pose R_i=RA rotation, t_i=-R_i c_i",
+  "metric": "third_party/metric.py score(gt_csv,user_csv,thresholds_csv,inl_cf=0,strict_cf=-1,combo_mode=harmonic default,skip_top_thresholds=2,to_dec=3) on temporary filtered ETs GT/threshold files in EXP-034_tmp; cross-checked against explicit breakdown using metric.py helpers; temp files cleaned"
+ },
+ "evaluation": {
+  "center_error": "per GT scene Umeyama similarity alignment of estimated centers to GT centers c_gt=-R_gt^T t_gt; stats of absolute error and error/GT-scene-RMS (about centroid); rel_median = median(err/RMS), rel_rms = sqrt(mean((err/RMS)^2)); EXP-033 Stage C 'relative RMS' numbers 3.0%/13.1% correspond to rel_median; overall combines the 19 estimated non-outlier images (per-scene aligned)",
+  "metric_detail": "full metric.score score/mAA/clusterness + per-scene Horn register_by_Horn/mAA_on_cameras analog and threshold hit counts",
+  "comparators": "EXP-033 Stage C linear spectral (reproduced here), COLMAP pinhole baseline EXP-001 (score 42.42%, mAA 26.92%, clusterness 100%), radial references EXP-023/025 (not rerun)",
+  "oracle_noise_diagnostics_eval_only": "solve same linear/nonlinear pipeline with GT directions (solver exactness); noisy GT directions sigma=1/2/3 deg, 5 trials, seed 20261222 (direction-noise floor); real kept-edge aligned world direction errors after RA"
+ },
+ "criteria": {
+  "sanity_and_ra": "all coordinate/TA sanity checks pass AND recomputed RA overall median global rotation error within 0.05 deg of EXP-033 stored 1.4810 deg AND root-gauge rotations match EXP-033 stored to 1e-6",
+  "center_overall_significant": "vs linear init on the 19 estimated non-outlier images (per-scene Umeyama aligned): overall median absolute center error reduction >= 20% AND overall RMS absolute center error reduction >= 20%",
+  "scene_guard": "no GT scene's relative-median center error worsens by > 25% vs linear init",
+  "metric_nonzero": "metric.score ETs-only score > 0 AND mAA > 0 AND clusterness >= linear-init clusterness (100%)",
+  "positive": "sanity_and_ra AND scene_guard AND (center_overall_significant OR metric_nonzero)",
+  "partial": "sanity_and_ra AND scene_guard AND (some improvement without meeting positive thresholds)",
+  "negative": "otherwise; report honestly; no threshold/result tuning; metric-level parity with COLMAP not required for positive because task allows either center improvement or non-zero mAA"
+ }
+}

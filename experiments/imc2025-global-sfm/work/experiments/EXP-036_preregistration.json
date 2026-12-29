@@ -1,0 +1,71 @@
+{
+ "experiment_id": "EXP-036",
+ "title": "SIMPLE_RADIAL radial-distortion Bundle Adjustment inside the self-implemented ETs Global SfM pipeline (EXP-033 RA + EXP-034 TA + EXP-035 tracks/pinhole BA)",
+ "date_utc": "2026-12-22T11:28:51Z",
+ "threads": {
+  "OMP_NUM_THREADS": 4,
+  "MKL_NUM_THREADS": 4,
+  "cv2.setNumThreads": 4,
+  "device": "CPU only"
+ },
+ "gt_usage": "GT labels (data/train_labels.csv) and thresholds (data/train_thresholds.csv) are used ONLY for evaluation, metric scoring, category statistics and eval-only diagnostics. GT never participates in distortion-model validation, track building, triangulation, sampling, BA variables/residuals/loss/bounds/initialization, scene labels or submission generation.",
+ "hypotheses": {
+  "H1_simple_radial_formula": "COLMAP/pycolmap SIMPLE_RADIAL projects normalized camera coordinates (x=X/Z, y=Y/Z) with r^2=x^2+y^2, x_d=x*(1+k*r^2), y_d=y*(1+k*r^2), u=f*x_d+cx, v=f*y_d+cy (k=0 equals SIMPLE_PINHOLE). Our vectorized formula and analytic Jacobian should match pycolmap.Camera(model='SIMPLE_RADIAL').img_from_cam to <1e-9 px across k in [-0.5, 0.5] and ETs camera configs, and finite-difference Jacobian checks should pass at <1e-4 relative error (including k and f columns).",
+  "H2_radial_ba_reproj_geometry": "The EXP-035 pinhole jointR solution (f fixed from recon_pinhole K, k=0) still leaves median obs reprojection 0.61/0.53 px and track RMS 1.78/2.42 px; on real photos this residual may contain systematic radial distortion. Adding per-image k (|k|<=1, f/cx/cy fixed) jointly with centers, non-root rotations and 3D points should reduce reprojection error and shift k into a plausible range (EXP-025 COLMAP radial BA on ETs gave k ~ -0.19..+0.02). Because k, focal/pose and depth are coupled, center error (baseline overall rel median 0.78% / rel RMS 1.16%) may improve modestly or trade off; this is tested, not assumed.",
+  "H3_metric": "If per-image radial k removes distortion-induced bias in camera centers/rotations, center errors drop and ETs-only metric (baseline pinhole jointR 34.9206% score / 21.1538% mAA / 100% clusterness; A=11/52) may improve (mAA>21.15% or score>34.92%, clusterness kept 100%). COLMAP simple-radial reference 61.94% / 44.87% (EXP-023 mean) uses dense all-match incremental SfM + multiple reprojection-filter rounds; our lightweight 2000-track BA with fixed f may improve but is not guaranteed to reach it."
+ },
+ "coordinate_convention": {
+  "pose": "X_cam_i = R_i X_world + t_i = R_i (X_world - c_i); c_i = -R_i^T t_i; t_i = -R_i c_i",
+  "projection_simple_radial": "x=X_cam.x/Z, y=X_cam.y/Z, r2=x^2+y^2, x_d=x*(1+k*r2), y_d=y*(1+k*r2); u_px=f*x_d+cx, v_px=f*y_d+cy; k=0 => SIMPLE_PINHOLE",
+  "intrinsics_source": "ETs primary recon_pinhole K from work/featureout/ETs/colmap_rec_aliked/0/cameras.bin (per-image SIMPLE_PINHOLE, legality gate + DB prior fallback, identical EXP-033/034/035; 21 primary + 1 fallback; all BA images are non-outlier and use recon pinhole). Per-image f varies by resolution/scene: another_ET 360x640 f~535.9-554.4 cx=180 cy=320; ET 480x640 f~716.9-728.0 cx=240 cy=320. cx,cy are image center for all images; f is per-image. k init=0 for all images.",
+  "validation": "synthetic pycolmap SIMPLE_RADIAL forward/inverse checks; synthetic radial BA test; synthetic pinhole equivalence; analytic sparse Jacobian directional finite-difference checks at real initial states"
+ },
+ "reuse": {
+  "exp033": "read-only import; re-run ETs recon_pinhole K Stage A + Stage B RA; verify median global rot error diff <0.05 deg and root-gauge rotation max abs diff <1e-6 vs EXP-033_results.json",
+  "exp034": "read-only import; re-run Stage C edge filter (<5 deg), 2-core components, linear + nonlinear TA; verify nonlinear centers max abs diff <1e-6 vs EXP-034_results.json and baseline metric/center eval reproduction",
+  "exp035": "read-only import; re-run conflict-aware tracks + DLT triangulation + deterministic 2000-track sampling; reproduce EXP-035 BA_fixedR and BA_jointR (costs, nfev, centers, rotations, reproj, metric) within 1e-6 vs EXP-035_results.json; baseline pinhole jointR = reproduced EXP-035 BA_jointR"
+ },
+ "ba": {
+  "tracks_sampling": "identical to EXP-035: active edges of the two 2-core components (cluster0 another_ET 10 nodes/31 edges; cluster1 ET 9 nodes/25 edges), conflict-aware keypoint tracks, DLT P_i=[R_i|-R_i c_i^init], gates positive depth / RMS<20px / parallax>=2deg / len>=2, deterministic cap 2000 tracks per component (longest/high-parallax/low-RMS), 10097 and 8691 observations",
+  "primary": "radial_jointR_per_image_k: initialize from pinhole BA_jointR solution (C, X, R), k_i init=0 for every camera; optimize free centers + non-root rotations (left perturbation R_i=exp(delta_i) R0_i, root rotation fixed) + 3D points + per-image k_i; f_i, cx_i, cy_i fixed from recon_pinhole K",
+  "secondary": {
+   "radial_shared_k": "same as primary but one shared k per component (1 parameter instead of n)",
+   "radial_per_image_fk": "same as primary but also per-image f: f_i = f0_i*(1+df_i), df_i free with bounds [-0.5, 0.5] (f in [0.5 f0, 1.5 f0])",
+   "radial_per_image_k_from_fixedR": "radial jointR per-image k optimized from pinhole BA_fixedR state (C, X from fixedR; RA rotations as R0) with k=0 init, as an initialization-robustness check"
+  },
+  "gauge": "identical to EXP-035 and shared across all methods: per component root center=0; gauge camera g = non-root node with max initial TA distance from root, gauge axis a = argmax_k |c_g[k]-c_root[k]|, coordinate c_g[a] fixed to its initial TA value; root rotation fixed (rotation gauge)",
+  "k_constraints": "bounds |k| <= 1.0 (no penalty/regularization); rationale: same threshold as EXP-033 camera legality, and for these ETs cameras max normalized corner radius^2 is ~0.47 (another_ET 360x640, f~540) / ~0.31 (ET 480x640, f~722), so |k|<=1 keeps radial scale 1+k r^2 >= 0.53 > 0 (no folding) and invertible",
+  "f_constraints": "fixed in primary/shared/cold; per-image in fk variant with f=f0*(1+df), df in [-0.5,0.5]",
+  "optimizer": {
+   "library": "scipy.optimize.least_squares",
+   "method": "trf",
+   "loss": "soft_l1",
+   "f_scale_px": 4.0,
+   "max_nfev": 50,
+   "xtol": 1e-07,
+   "ftol": 1e-07,
+   "gtol": 1e-07,
+   "x_scale": "jac",
+   "jacobian": "analytic sparse CSR including distortion derivatives (verified against finite differences)",
+   "bounds": "trf box bounds only on k (and df); other variables unbounded"
+  },
+  "note": "fixed loss/scale/weights/caps/iterations/bounds, no grid search, no post-hoc outlier trimming"
+ },
+ "evaluation": {
+  "center_error": "per GT scene Umeyama similarity alignment of estimated camera centers to GT centers c_gt=-R_gt^T t_gt; absolute and relative-to-scene-RMS stats (median, RMS); overall over 19 estimated non-outlier images; identical to EXP-035 protocol",
+  "metric": "ETs-only third_party/metric.py::score(inl_cf=0, strict_cf=-1, combo_mode=harmonic default, skip_top_thresholds=2, to_dec=3) on temporary filtered ETs GT/threshold files in EXP-036_tmp (cleaned) + explicit breakdown crosscheck; GT-free labels cluster0 (10 nodes), cluster1 (9 nodes), 3 images without centers -> outliers NaN; pose t_i=-R_i c_i",
+  "rotations": "per-scene right-multiplication Kabsch alignment of world->camera rotations vs GT; rotation change vs RA and vs pinhole jointR",
+  "eval_only_diagnostics": "k per image and implied radial scale at image corner (1+k*r_corner^2), f ratios, component edge world-direction errors vs GT, reprojection stats before/after",
+  "comparators": "pinhole BA_jointR reproduced (EXP-035: score 34.9206%, mAA 21.1538%, clusterness 100%, center rel median 0.78%, rel RMS 1.16%); COLMAP pinhole EXP-001 reference 42.42%/26.92%/100%; COLMAP simple-radial EXP-023 reference 61.94%/44.87%/100% (references not rerun)"
+ },
+ "criteria": {
+  "sanity_reproduction": "orientation unit test + pycolmap SIMPLE_RADIAL formula/inverse validation (<1e-9 px / <1e-6 normalized) + synthetic radial BA recovery + pinhole model equivalence + all analytic Jacobian FD checks (<1e-4 rel err) pass; EXP-033 RA / EXP-034 TA+metric reproduction pass; EXP-035 tracks/triangulation counts reproduce exactly; pinhole BA_fixedR/BA_jointR reproduce EXP-035 within 1e-6 (costs, centers, rotations, metric)",
+  "radial_ba_converged": "for the given radial method, both component runs success=True, finite values, cost_final <= cost_initial (initial = pinhole jointR solution except cold variant), selected-track obs RMS and track-RMS after < before in both components, all post-BA selected-observation depths > 0, gauge/root/root-rotation errors <1e-7/1e-9/1e-9, |k|<=1 (and f within [0.5,1.5]f0 if free), nfev <= max_nfev",
+  "center_improved": "PRIMARY vs reproduced pinhole BA_jointR: (overall abs median reduction >=10% AND overall abs RMS reduction >=10%) OR (at least one GT scene abs-median or rel-median reduction >=20% AND the other scene relative-median ratio <=1.25)",
+  "metric_improved": "PRIMARY: clusterness == 100% AND (mAA > 21.153846153846153% + 1e-9 OR score > 34.92063492063492% + 1e-9) vs reproduced pinhole BA_jointR (EXP-035 stored values)",
+  "positive": "sanity_reproduction AND radial_ba_converged AND center_improved AND metric_improved",
+  "partial": "sanity_reproduction AND radial_ba_converged AND (some positive center reduction or metric improvement) but positive not met",
+  "negative": "otherwise",
+  "overall_verdict": "PRIMARY method = radial jointR per-image k (f/cx/cy fixed). Secondary methods (shared k, per-image f+k, cold-start per-image k) are reported with the same metrics/criteria separately for sensitivity; they do NOT replace the primary verdict (any secondary positive is noted explicitly)."
+ }
+}

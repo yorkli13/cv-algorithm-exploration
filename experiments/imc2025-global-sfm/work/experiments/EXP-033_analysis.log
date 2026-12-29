@@ -1,0 +1,133 @@
+====================================================================================================
+EXP-033: Global SfM stage A+B (relative pose + SO(3) rotation averaging)
+started UTC: 2026-12-22T09:57:18Z
+python=3.10.20 platform=Windows-10-10.0.19045-SP0 numpy=2.2.6 cv2=4.13.0 scipy=1.15.3
+threads: OMP=4 MKL=4 cv2.getNumThreads()=4 cpus=16
+pre-registration: E:\code\cv_practice\projects\imc2025\work\experiments\EXP-033_preregistration.json sha256=de7db9cc5612dc3690991d69d63a04cec595c094ea4fa4ab3b7d1335c2c6f1fc
+====================================================================================================
+
+[1] Unit / convention sanity checks
+  synthetic h5 direction unit test: passed=True (key1>key2 detected=True, rows match expected=True)
+  SO(3) exp/log roundtrip: passed=True max_err_deg=1.708e-06
+  synthetic E+recoverPose: passed=True err(R_est,R_gt)=0.0000 deg, err(R_est^T,R_gt)=33.07 deg, t.dot=1.000000, cheirality=300/300
+  synthetic rotation averaging: passed=True exact(median_global_err=0.000e+00 deg, max=0.000e+00, rel_med=0.000e+00) | with_outlier(inlier_resid_med=0.6475 deg, outlier_resid=82.08 deg, median_global_err=0.6355 deg)
+
+[2] Data loading / orientation audit / K
+  [ETs] images=22 scenes={'outliers': 3, 'ET': 9, 'another_ET': 10} kps=89943 stored_pairs=157 unique_pairs=157 key1>key2=125/157 (79.6%) total_matches=68914 max_pair=2681
+  [ETs] raw validation: out_of_range_pairs=0 violations=(0,0) dup_rows=0 many_to_one=(0,0) kp_outside_image=0 all_indices_in_range=True
+  [ETs] sha256 kp=a5b3f9aca75e.. matches=022876f4ae21.. name_checks={'kp_keys_equal_db_images': True, 'kp_keys_equal_labels': True, 'match_nodes_subset_kp_keys': True, 'labels_prefiltered': {'exists': True, 'n_prefiltered': 22, 'same_image_set': True}, 'db_camera_model_counts': {'SIMPLE_PINHOLE': 22}, 'db_resolution_groups': {'262x450': 1, '300x300': 1, '344x500': 1, '360x640': 10, '480x640': 9}}
+  [stairs] images=51 scenes={'stairs_split_1': 28, 'stairs_split_2': 23} kps=104448 stored_pairs=566 unique_pairs=566 key1>key2=210/566 (37.1%) total_matches=37642 max_pair=767
+  [stairs] raw validation: out_of_range_pairs=0 violations=(0,0) dup_rows=0 many_to_one=(0,0) kp_outside_image=0 all_indices_in_range=True
+  [stairs] sha256 kp=920d736d11fc.. matches=42cb13809af0.. name_checks={'kp_keys_equal_db_images': True, 'kp_keys_equal_labels': True, 'match_nodes_subset_kp_keys': True, 'labels_prefiltered': {'exists': True, 'n_prefiltered': 51, 'same_image_set': True}, 'db_camera_model_counts': {'SIMPLE_PINHOLE': 51}, 'db_resolution_groups': {'1280x1024': 51}}
+
+[3] Camera intrinsics (K) sources, legality, fallback
+  [ETs/recon_pinhole] images=22 primary=21 fallback=1 models=['SIMPLE_PINHOLE'] res=[[262, 450, 1], [300, 300, 1], [344, 500, 1], [360, 640, 10], [480, 640, 9]] f=[167.6,773.2] f_ratio=[0.466,1.289] k=[0.0000,0.0000] all_legal=True
+    illegal source candidates / fallbacks: [('outliers_out_et001.png', ['f_ratio_out_of_[0.3,1.5]'])]
+  [ETs/db_prior_pinhole] images=22 primary=22 fallback=0 models=['SIMPLE_PINHOLE'] res=[[262, 450, 1], [300, 300, 1], [344, 500, 1], [360, 640, 10], [480, 640, 9]] f=[360.0,768.0] f_ratio=[1.000,1.000] k=[0.0000,0.0000] all_legal=True
+  [ETs/exp025_radial] images=22 primary=21 fallback=1 models=['SIMPLE_PINHOLE', 'SIMPLE_RADIAL'] res=[[262, 450, 1], [300, 300, 1], [344, 500, 1], [360, 640, 10], [480, 640, 9]] f=[229.9,773.2] f_ratio=[0.639,1.289] k=[-0.1900,0.0211] all_legal=True
+    illegal source candidates / fallbacks: [('outliers_out_et003.png', ['abs_k>1'])]
+  [stairs/db_prior_pinhole] images=51 primary=51 fallback=0 models=['SIMPLE_PINHOLE'] res=[[1280, 1024, 51]] f=[1536.0,1536.0] f_ratio=[1.000,1.000] k=[0.0000,0.0000] all_legal=True
+  reconstruction cameras audit: ETs 21/22 legal (f_range=[167.6, 966.7]); stairs 21/22 legal (partial map, f_range=[234.4, 1984.9]); stairs primary uses DB prior K for all 51 images
+
+[4] RUN ETs_primary (ETs, K=recon_pinhole, role=primary)
+  Stage A: pairs=157 degenerate=0 reliable_edges=96/157 time=0.561s
+    same_scene       all= 76 reliable= 69 | all rel err med=2.24 p90=49.52 | reliable rel err med=2.1 mean=8.03 p90=8.32 max=169.38 | reliable inlier_ratio med=0.99 cheir_ratio med=1.0
+    cross_scene      all= 50 reliable= 22 | all rel err med=105.73 p90=163.13 | reliable rel err med=118.64 mean=112.46 p90=161.97 max=173.39 | reliable inlier_ratio med=0.8 cheir_ratio med=1.0
+    outlier_involved all= 31 reliable=  5 | all rel err med=None p90=None | reliable rel err med=None mean=None p90=None max=None | reliable inlier_ratio med=0.92 cheir_ratio med=0.96
+    worst reliable same-scene edges (GT eval only): _another_et005.png<->_another_et009.png raw=50 nE=40 ch=40 err=169.4deg; _another_et004.png<->_another_et009.png raw=66 nE=54 ch=54 err=81.3deg; _another_et003.png<->_another_et009.png raw=57 nE=39 ch=39 err=78.4deg; _another_et007.png<->_another_et010.png raw=211 nE=210 ch=186 err=31.3deg; et_et000.png<->et_et007.png raw=190 nE=160 ch=160 err=13.4deg; et_et004.png<->et_et005.png raw=313 nE=293 ch=293 err=12.5deg
+  Stage B: reliable_edges=96 components=[(21, 96, False, {'another_ET': 10, 'ET': 9, 'outliers': 2}), (1, 0, True, {'outliers': 1})] time=0.073s
+    comp0 nodes=21 edges=96 tree=20 root=another_et_another_et002.png success=True nfev=17 cost 1.001->0.7788 (decreased=True) resid_deg med 5.183->3.933 p90 94.538->76.978 max 170.13->170.03 outliers(>5deg)=39/96
+    global rot err [another_ET] estimated=10/10 median=1.275 mean=1.77 p90=2.292 max=7.295 deg
+    global rot err [ET] estimated=9/9 median=1.889 mean=1.739 p90=2.063 max=2.402 deg
+    global rot err [overall per-scene aligned] n=19 median=1.481 p90=2.063 max=7.295 deg
+    global rot err [single-reference alignment, ref=r_et_another_et001.png] median=8.771 p90=110.817 max=111.470 deg
+    edges[same_scene] reliable=69 residual before med=3.004 after med=1.770 p90=5.942 | edge outliers(>5deg)=13/69 | RA-implied vs GT med=1.126 p90=3.638
+    edges[cross_scene] reliable=22 residual before med=73.161 after med=51.226 p90=96.186 | edge outliers(>5deg)=22/22 | RA-implied vs GT med=None p90=None
+    edges[outlier_involved] reliable=5 residual before med=26.083 after med=16.903 p90=89.773 | edge outliers(>5deg)=4/5 | RA-implied vs GT med=None p90=None
+    COLMAP compare [another_ET] common=10: RA vs COLMAP med=1.208 deg; COLMAP vs GT med=0.222 deg; RA vs GT(same subset) med=1.275 deg
+    COLMAP compare [ET] common=9: RA vs COLMAP med=1.776 deg; COLMAP vs GT med=0.298 deg; RA vs GT(same subset) med=1.889 deg
+    isolated images without reliable edges (no rotation): ['outliers_out_et002.png']
+    GT-outlier images: total=3 estimated_rotation=2 (['outliers_out_et001.png', 'outliers_out_et003.png']); no GT rotation available for them
+
+[4] RUN ETs_sens_prior (ETs, K=db_prior_pinhole, role=sensitivity)
+  Stage A: pairs=157 degenerate=0 reliable_edges=93/157 time=0.578s
+    same_scene       all= 76 reliable= 69 | all rel err med=5.07 p90=46.11 | reliable rel err med=4.62 mean=8.54 p90=15.08 max=90.0 | reliable inlier_ratio med=0.98 cheir_ratio med=1.0
+    cross_scene      all= 50 reliable= 19 | all rel err med=104.17 p90=155.34 | reliable rel err med=116.38 mean=114.17 p90=167.35 max=175.73 | reliable inlier_ratio med=0.82 cheir_ratio med=1.0
+    outlier_involved all= 31 reliable=  5 | all rel err med=None p90=None | reliable rel err med=None mean=None p90=None max=None | reliable inlier_ratio med=0.88 cheir_ratio med=0.97
+    worst reliable same-scene edges (GT eval only): _another_et004.png<->_another_et009.png raw=66 nE=54 ch=54 err=90.0deg; _another_et003.png<->_another_et009.png raw=57 nE=42 ch=42 err=82.5deg; _another_et007.png<->_another_et010.png raw=211 nE=210 ch=198 err=37.7deg; _another_et001.png<->_another_et008.png raw=220 nE=204 ch=204 err=21.6deg; _another_et002.png<->_another_et008.png raw=216 nE=215 ch=215 err=20.0deg; et_et000.png<->et_et007.png raw=190 nE=161 ch=161 err=16.7deg
+  Stage B: reliable_edges=93 components=[(21, 93, False, {'another_ET': 10, 'ET': 9, 'outliers': 2}), (1, 0, True, {'outliers': 1})] time=0.070s
+    comp0 nodes=21 edges=93 tree=20 root=another_et_another_et002.png success=True nfev=16 cost 1.003->0.7279 (decreased=True) resid_deg med 5.672->4.991 p90 99.365->72.281 max 176.28->158.76 outliers(>5deg)=46/93
+    global rot err [another_ET] estimated=10/10 median=5.03 mean=5.776 p90=8.74 max=11.001 deg
+    global rot err [ET] estimated=9/9 median=2.381 mean=2.407 p90=3.437 max=3.539 deg
+    global rot err [overall per-scene aligned] n=19 median=3.539 p90=6.523 max=11.001 deg
+    global rot err [single-reference alignment, ref=r_et_another_et001.png] median=16.832 p90=110.147 max=111.682 deg
+    edges[same_scene] reliable=69 residual before med=4.162 after med=2.148 p90=10.157 | edge outliers(>5deg)=22/69 | RA-implied vs GT med=3.902 p90=9.98
+    edges[cross_scene] reliable=19 residual before med=88.347 after med=53.403 p90=118.846 | edge outliers(>5deg)=19/19 | RA-implied vs GT med=None p90=None
+    edges[outlier_involved] reliable=5 residual before med=18.321 after med=42.291 p90=105.737 | edge outliers(>5deg)=5/5 | RA-implied vs GT med=None p90=None
+    COLMAP compare [another_ET] common=10: RA vs COLMAP med=5.247 deg; COLMAP vs GT med=0.222 deg; RA vs GT(same subset) med=5.030 deg
+    COLMAP compare [ET] common=9: RA vs COLMAP med=2.467 deg; COLMAP vs GT med=0.298 deg; RA vs GT(same subset) med=2.381 deg
+    isolated images without reliable edges (no rotation): ['outliers_out_et002.png']
+    GT-outlier images: total=3 estimated_rotation=2 (['outliers_out_et001.png', 'outliers_out_et003.png']); no GT rotation available for them
+
+[4] RUN ETs_sens_radial (ETs, K=exp025_radial, role=sensitivity)
+  Stage A: pairs=157 degenerate=0 reliable_edges=96/157 time=0.556s
+    same_scene       all= 76 reliable= 70 | all rel err med=2.21 p90=49.72 | reliable rel err med=1.72 mean=7.37 p90=6.94 max=168.96 | reliable inlier_ratio med=0.99 cheir_ratio med=1.0
+    cross_scene      all= 50 reliable= 21 | all rel err med=106.38 p90=156.91 | reliable rel err med=108.48 mean=111.05 p90=161.68 max=171.47 | reliable inlier_ratio med=0.79 cheir_ratio med=1.0
+    outlier_involved all= 31 reliable=  5 | all rel err med=None p90=None | reliable rel err med=None mean=None p90=None max=None | reliable inlier_ratio med=0.86 cheir_ratio med=1.0
+    worst reliable same-scene edges (GT eval only): _another_et005.png<->_another_et009.png raw=50 nE=40 ch=40 err=169.0deg; _another_et004.png<->_another_et009.png raw=66 nE=54 ch=54 err=81.5deg; _another_et003.png<->_another_et009.png raw=57 nE=39 ch=39 err=78.4deg; _another_et007.png<->_another_et010.png raw=211 nE=210 ch=182 err=31.6deg; et_et004.png<->et_et005.png raw=313 nE=295 ch=295 err=10.0deg; et_et000.png<->et_et005.png raw=231 nE=222 ch=222 err=7.4deg
+  Stage B: reliable_edges=96 components=[(21, 96, False, {'another_ET': 10, 'ET': 9, 'outliers': 2}), (1, 0, True, {'outliers': 1})] time=0.102s
+    comp0 nodes=21 edges=96 tree=20 root=another_et_another_et002.png success=True nfev=23 cost 0.9084->0.7187 (decreased=True) resid_deg med 3.879->3.050 p90 96.999->70.980 max 179.51->168.44 outliers(>5deg)=34/96
+    global rot err [another_ET] estimated=10/10 median=0.909 mean=1.48 p90=1.85 max=6.158 deg
+    global rot err [ET] estimated=9/9 median=0.952 mean=0.918 p90=1.293 max=1.32 deg
+    global rot err [overall per-scene aligned] n=19 median=0.925 p90=1.369 max=6.158 deg
+    global rot err [single-reference alignment, ref=r_et_another_et001.png] median=7.078 p90=104.541 max=105.012 deg
+    edges[same_scene] reliable=70 residual before med=2.396 after med=1.793 p90=5.368 | edge outliers(>5deg)=8/70 | RA-implied vs GT med=1.079 p90=2.179
+    edges[cross_scene] reliable=21 residual before med=71.775 after med=52.826 p90=98.907 | edge outliers(>5deg)=21/21 | RA-implied vs GT med=None p90=None
+    edges[outlier_involved] reliable=5 residual before med=7.814 after med=35.729 p90=120.926 | edge outliers(>5deg)=5/5 | RA-implied vs GT med=None p90=None
+    COLMAP compare [another_ET] common=10: RA vs COLMAP med=0.965 deg; COLMAP vs GT med=0.222 deg; RA vs GT(same subset) med=0.909 deg
+    COLMAP compare [ET] common=9: RA vs COLMAP med=1.152 deg; COLMAP vs GT med=0.298 deg; RA vs GT(same subset) med=0.952 deg
+    isolated images without reliable edges (no rotation): ['outliers_out_et002.png']
+    GT-outlier images: total=3 estimated_rotation=2 (['outliers_out_et001.png', 'outliers_out_et003.png']); no GT rotation available for them
+
+[4] RUN stairs_primary (stairs, K=db_prior_pinhole, role=primary_hard_control)
+  Stage A: pairs=566 degenerate=0 reliable_edges=175/566 time=3.960s
+    same_scene       all=313 reliable=111 | all rel err med=71.59 p90=175.95 | reliable rel err med=24.86 mean=69.11 p90=177.22 max=179.97 | reliable inlier_ratio med=0.74 cheir_ratio med=1.0
+    cross_scene      all=253 reliable= 64 | all rel err med=97.19 p90=172.91 | reliable rel err med=65.96 mean=83.66 p90=171.14 max=176.84 | reliable inlier_ratio med=0.75 cheir_ratio med=1.0
+    outlier_involved all=  0 reliable=  0 | all rel err med=None p90=None | reliable rel err med=None mean=None p90=None max=None | reliable inlier_ratio med=None cheir_ratio med=None
+    worst reliable same-scene edges (GT eval only): _1710453779372.png<->_1710453801783.png raw=61 nE=33 ch=30 err=180.0deg; _1710453720741.png<->_1710453786375.png raw=767 nE=580 ch=494 err=179.8deg; _1710453725143.png<->_1710453745156.png raw=83 nE=48 ch=48 err=179.4deg; _1710453736752.png<->_1710453801783.png raw=79 nE=65 ch=65 err=179.2deg; _1710453739354.png<->_1710453759963.png raw=89 nE=54 ch=52 err=179.0deg; _1710453759963.png<->_1710453783374.png raw=71 nE=38 ch=33 err=178.4deg
+  Stage B: reliable_edges=175 components=[(50, 175, False, {'stairs_split_1': 27, 'stairs_split_2': 23}), (1, 0, True, {'stairs_split_1': 1})] time=0.385s
+    comp0 nodes=50 edges=175 tree=49 root=stairs_split_2_1710453786375.png success=True nfev=29 cost 8.975->3.427 (decreased=True) resid_deg med 41.795->9.606 p90 105.348->49.688 max 170.90->150.98 outliers(>5deg)=126/175
+    global rot err [stairs_split_1] estimated=27/28 median=17.123 mean=40.809 p90=158.62 max=171.583 deg
+    global rot err [stairs_split_2] estimated=23/23 median=26.726 mean=85.021 p90=168.865 max=176.818 deg
+    global rot err [overall per-scene aligned] n=50 median=22.174 p90=167.416 max=176.818 deg
+    global rot err [single-reference alignment, ref=it_1_1710453576271.png] median=38.621 p90=164.424 max=177.811 deg
+    edges[same_scene] reliable=111 residual before med=31.051 after med=8.794 p90=49.639 | edge outliers(>5deg)=81/111 | RA-implied vs GT med=20.921 p90=177.811
+    edges[cross_scene] reliable=64 residual before med=49.056 after med=13.098 p90=48.216 | edge outliers(>5deg)=45/64 | RA-implied vs GT med=None p90=None
+    COLMAP compare [stairs_split_1] common=9: RA vs COLMAP med=15.669 deg; COLMAP vs GT med=6.434 deg; RA vs GT(same subset) med=12.807 deg
+    COLMAP compare [stairs_split_2] common=13: RA vs COLMAP med=26.096 deg; COLMAP vs GT med=53.498 deg; RA vs GT(same subset) med=26.726 deg
+    isolated images without reliable edges (no rotation): ['stairs_split_1_1710453667117.png']
+
+[5] Orientation no-flip audit (ETs primary K; GT eval only)
+  correct orientation same-scene all-pairs rel rot err median=2.24 deg vs no-flip median=74.90 deg (no-flip pairs evaluated=71, skipped bounds/degenerate=5)
+
+[6] Pre-registered criteria
+  Stage A criterion: passed=True (sanity=True, n_reliable_same=69, median_rel_err=2.098 deg < 5.0, median_inlier_ratio=0.989, median_cheirality_ratio=1.000)
+  Stage B criterion: passed=True (largest comp non-outlier estimated=19, median_global_rot_err=1.481 deg < 10.0, opt_ok=True, RA-implied rel err med=1.126 deg vs stageA med=2.098 deg, rel_ok=True)
+  stairs hard control: reliable_edges=175, reliable same/cross=111/64, overall global rot err med=22.17 p90=167.42 deg
+
+[7] Stage C (optional, conditionally triggered)
+  trigger metric=1.481 deg < 10 deg -> running simple translation averaging on ETs primary reliable edges
+  Stage C edge filter: reliable=96 -> rotation-consistent(<5deg)=57 (by GT category eval only={'same_scene': 56, 'cross_scene': 0, 'outlier_involved': 1}); 2-core pruned nodes=['outliers_out_et003.png']; images without centers=['outliers_out_et001.png', 'outliers_out_et002.png', 'outliers_out_et003.png']
+  Stage C comp0: nodes 11->10 edges 32->31 scenes={'another_ET': 10, 'outliers': 1} root=another_et_another_et002.png smallest_eigs=[0.000989, 0.006555, 0.05574] edge_dir_resid_deg med=1.433 p90=2.930 max=3.39
+  Stage C comp1: nodes 9->9 edges 25->25 scenes={'ET': 9} root=et_et001.png smallest_eigs=[0.001592, 0.018636, 0.253851] edge_dir_resid_deg med=1.641 p90=3.489 max=4.61
+  Stage C [ET] centers estimated=9/9 umeyama err med=0.1324 p90=0.1621 (rel_rms med=0.0300 p90=0.0368) metric_style_mAA=0.0 hit_counts={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+  Stage C [another_ET] centers estimated=10/10 umeyama err med=0.5141 p90=0.8811 (rel_rms med=0.1310 p90=0.2245) metric_style_mAA=0.0 hit_counts={'0.002': 0, '0.005': 0, '0.008': 0, '0.01': 0, '0.02': 0, '0.04': 0}
+
+[8] Resources / cleanup / integrity
+  total wall=10.73s; stage timings: unit_sanity_s=0.016s, load_data_K_s=0.111s, run_ETs_primary_stage_a_s=0.561s, run_ETs_primary_stage_b_opt_s=0.073s, run_ETs_primary_eval_s=0.004s, run_ETs_primary_total_s=0.638s, run_ETs_sens_prior_stage_a_s=0.578s, run_ETs_sens_prior_stage_b_opt_s=0.070s, run_ETs_sens_prior_eval_s=0.004s, run_ETs_sens_prior_total_s=0.652s, run_ETs_sens_radial_stage_a_s=0.556s, run_ETs_sens_radial_stage_b_opt_s=0.102s, run_ETs_sens_radial_eval_s=0.004s, run_ETs_sens_radial_total_s=0.661s, run_stairs_primary_stage_a_s=3.960s, run_stairs_primary_stage_b_opt_s=0.385s, run_stairs_primary_eval_s=0.008s, run_stairs_primary_total_s=4.353s, orientation_noflip_audit_s=3.898s, stage_c_s=0.021s, cleanup_s=0.000s
+  resources: {"wall_s": 10.727706899997429, "n_samples": 97, "proc_cpu_percent_mean": 99.8164948453608, "proc_cpu_percent_max": 143.3, "sys_cpu_percent_mean": 8.455670103092784, "sys_cpu_percent_max": 19.4, "rss_max_mb": 125.94921875, "rss_mean_mb": 119.66921713917526, "peak_wset_max_mb": 125.953125, "cpu_user_s": 10.625, "cpu_system_s": 0.203125}
+  cleanup: removed_files=[] removed_bytes=0 tmp_dir_removed=True
+  integrity: protected files before=150 after=150 all_unchanged=True added=[] removed=[] changed=[]
+  EXPERIMENT_LOG untouched by script: True
+
+[9] Done. Results JSON: work/experiments/EXP-033_results.json
